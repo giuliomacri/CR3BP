@@ -52,6 +52,7 @@
   .intro p { font-size: 18px; line-height: 1.45; color: var(--ink-2); margin: 0; max-width: 820px; }
   @media (max-width: 620px) { .wrap { padding: 0 14px; } .intro h1 { font-size: 30px; } .intro p { font-size: 16.5px; } }
 
+  [hidden] { display: none !important; }
   .panel { background: var(--surface); border-radius: 22px; padding: 24px 26px; }
   @media (max-width: 620px) { .panel { padding: 18px 16px; border-radius: 18px; } }
   .panel h2 { font: 600 22px/1.15 var(--display); letter-spacing: -.015em; margin: 0; }
@@ -151,6 +152,22 @@
   .copy { font: 13px var(--ui); border: 0; background: var(--accent); color: #fff; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
   .tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 
+  /* homoclinic connections */
+  .conn-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 250px; gap: 26px; align-items: start; }
+  @media (max-width: 1080px) { .conn-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .conn-side { grid-column: 1 / -1; } }
+  @media (max-width: 680px) { .conn-grid { grid-template-columns: minmax(0, 1fr); } }
+  .conn-map { margin: 0; }
+  .conn-map .caption { margin-top: 6px; }
+  .conn-status { margin: 4px 0 0; font-size: 13.5px; color: var(--ink-2); }
+  .conn-list { list-style: none; padding: 0; margin: 10px 0 20px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .conn-list li { display: grid; grid-template-columns: 16px 1.1em minmax(0, 1fr); gap: 6px; align-items: baseline; padding: 5px 0; border-top: 1px solid #ececf0; color: var(--ink-2); }
+  .conn-list li i { height: 3px; border-radius: 2px; transform: translateY(-3px); }
+  .conn-list li b { color: var(--ink); font-weight: 600; }
+  .conn-ex-h { margin: 0 0 8px; font-size: 12.5px; color: var(--ink-3); }
+  .conn-ex { display: flex; flex-wrap: wrap; gap: 8px; }
+  .conn-ex button { font: 13px var(--ui); border: 1px solid #d2d2d7; background: #fff; border-radius: 8px; padding: 6px 10px; cursor: pointer; color: var(--ink); }
+  .conn-ex button:hover { border-color: var(--accent); }
+
   .about { padding: 44px 0 10px; }
   .about h2 { font: 600 26px/1.15 var(--display); letter-spacing: -.02em; margin: 0 0 16px; }
   .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
@@ -163,6 +180,14 @@
   table.acc td { padding: 4px 0 4px 12px; border-top: 1px solid #ececf0; text-align: right; white-space: nowrap; }
   table.acc td:first-child { white-space: normal; }
   .acc-wrap { overflow-x: auto; }
+  .acc-block { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--hairline); }
+  .acc-block h3 { font-size: 15px; margin: 0 0 10px; }
+  .acc-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .acc-grid p { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+  .acc-grid table.acc { margin-top: 0; }
+  .acc-grid p.acc-note { margin-top: 18px; }
+  @media (max-width: 1080px) { .acc-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .acc-grid p { grid-column: 1 / -1; } }
+  @media (max-width: 680px) { .acc-grid { grid-template-columns: minmax(0, 1fr); } }
   footer { border-top: 1px solid var(--hairline); margin-top: 36px; padding: 22px 0 40px; font-size: 13px; color: var(--ink-2); }
   footer p { margin: 0 0 6px; max-width: 900px; }
   @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
@@ -227,6 +252,7 @@
             <label class="tog"><input type="checkbox" id="t-family" checked> Family</label>
             <label class="tog"><input type="checkbox" id="t-zvc" checked> Forbidden region at this <span class="math">C</span></label>
             <label class="tog"><input type="checkbox" id="t-man"> Manifolds <span><i style="background:var(--wu)"></i><span class="math">W</span><sup>u</sup> <i style="background:var(--ws);margin-left:4px"></i><span class="math">W</span><sup>s</sup></span></label>
+            <label class="tog" title="For the Lyapunov orbits of L1 and L2"><input type="checkbox" id="t-conn"> Homoclinic connections</label>
           </div>
           <p class="status wide" id="status"></p>
         </div>
@@ -235,6 +261,21 @@
         The black line is the selected orbit, propagated over one period; the dot moves along it in the direction of motion.
         The shaded area of the <span class="math">xy</span> plane cannot be reached with the selected Jacobi constant, and its edge is the zero-velocity curve.
         Drag to rotate, scroll or pinch to zoom.</p>
+    </section>
+
+    <section class="panel" id="conn-panel" aria-labelledby="h-conn" hidden>
+      <div class="panel-head"><h2 id="h-conn">Homoclinic connections</h2></div>
+      <div class="conn-grid">
+        <figure class="fig conn-map"><svg id="p-sec" viewBox="0 0 380 300" role="img" aria-label="Poincaré map on the plane through the smaller primary"></svg><figcaption class="caption" id="c-sec"></figcaption></figure>
+        <figure class="fig conn-map"><svg id="p-far" viewBox="0 0 380 300" role="img" aria-label="Poincaré map on the plane y = 0"></svg><figcaption class="caption" id="c-far"></figcaption></figure>
+        <div class="conn-side">
+          <p class="conn-status" id="conn-status"></p>
+          <ul class="conn-list" id="conn-list"></ul>
+          <p class="conn-ex-h">Examples from chapter 4 of the thesis</p>
+          <div class="conn-ex" id="conn-ex"></div>
+        </div>
+      </div>
+      <p class="caption" id="conn-about"></p>
     </section>
 
     <div class="three">
@@ -279,7 +320,7 @@
         <p>A spacecraft of negligible mass moves under the gravity of two primaries on circular orbits about their barycentre.
           In the frame that rotates with them, with the larger primary at <span class="math">x</span> = −<span class="math">μ</span> and the smaller one at 1 − <span class="math">μ</span>,</p>
         <math display="block" class="eq">
-          <mrow><mover><mi>x</mi><mo>¨</mo></mover><mo>−</mo><mn>2</mn><mover><mi>y</mi><mo>˙</mo></mover><mo>=</mo><msub><mi mathvariant="normal">Ω</mi><mi>x</mi></msub><mo>,</mo><mspace width="0.8em"></mspace><mover><mi>y</mi><mo>¨</mo></mover><mo>+</mo><mn>2</mn><mover><mi>x</mi><mo>˙</mo></mover><mo>=</mo><msub><mi mathvariant="normal">Ω</mi><mi>y</mi></msub><mo>,</mo><mspace width="0.8em"></mspace><mover><mi>z</mi><mo>¨</mo></mover><mo>=</mo><msub><mi mathvariant="normal">Ω</mi><mi>z</mi></msub><mo>,</mo></mrow>
+          <mrow><mi>𝑥̈</mi><mo>−</mo><mn>2</mn><mi>𝑦̇</mi><mo>=</mo><msub><mi mathvariant="normal">Ω</mi><mi>x</mi></msub><mo>,</mo><mspace width="0.8em"></mspace><mi>𝑦̈</mi><mo>+</mo><mn>2</mn><mi>𝑥̇</mi><mo>=</mo><msub><mi mathvariant="normal">Ω</mi><mi>y</mi></msub><mo>,</mo><mspace width="0.8em"></mspace><mi>𝑧̈</mi><mo>=</mo><msub><mi mathvariant="normal">Ω</mi><mi>z</mi></msub><mo>,</mo></mrow>
         </math>
         <math display="block" class="eq">
           <mrow><mi mathvariant="normal">Ω</mi><mo>=</mo><mfrac><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></mrow><mn>2</mn></mfrac><mo>+</mo><mfrac><mrow><mn>1</mn><mo>−</mo><mi>μ</mi></mrow><msub><mi>r</mi><mn>1</mn></msub></mfrac><mo>+</mo><mfrac><mi>μ</mi><msub><mi>r</mi><mn>2</mn></msub></mfrac><mo>,</mo><mspace width="1em"></mspace><mi>C</mi><mo>=</mo><mn>2</mn><mi mathvariant="normal">Ω</mi><mo>−</mo><msup><mi>v</mi><mn>2</mn></msup><mo>.</mo></mrow>
@@ -310,11 +351,18 @@
         <p>The selected orbit is propagated over one period together with its state transition matrix (42 equations) by a
           Dormand–Prince 8(5,3) integrator with relative tolerance 10<sup>−12</sup>. For orbits symmetric about the
           <span class="math">xz</span> plane, <span class="math">M</span> is built from the matrix at half period (Breakwell and Brown, 1979), as in the thesis code.</p>
-        <p>The manifolds start 10<sup>−6</sup> away from 30 points of the orbit, on both sides, along the eigenvector of the largest real multiplier carried along by the
+        <p>The manifolds start 10<sup>−6</sup> away from 30 points of the orbit, on both sides, along the eigenvector of the real multiplier of largest modulus, carried along by the
           state transition matrix, and are propagated until they leave the view or reach a primary. The stable manifold is the mirror image of the unstable one
-          through the symmetry of the orbit.</p>
-        <p id="acc-text">Every stored orbit was checked by propagating it over one period here and in SciPy:</p>
-        <div class="acc-wrap"><table class="acc" id="acc"></table></div>
+          through the symmetry of the orbit. For the Lyapunov orbits of <span class="math">L</span><sub>1</sub> and <span class="math">L</span><sub>2</sub> the page can also look
+          for their homoclinic connections, as in chapter 4 of the thesis.</p>
+      </div>
+    </div>
+    <div class="acc-block">
+      <h3>How well the stored orbits close</h3>
+      <div class="acc-grid">
+        <p id="acc-text">Every stored orbit was checked by propagating it over one period here and in SciPy.</p>
+        <div class="acc-wrap"><table class="acc" id="acc-moon"></table></div>
+        <div><div class="acc-wrap"><table class="acc" id="acc-ganymede"></table></div><p id="acc-left" class="acc-note"></p></div>
       </div>
     </div>
   </section>

@@ -6,7 +6,7 @@ Code, data and browser explorer of my MSc thesis
 
 The thesis computes families of periodic orbits of the circular restricted three-body problem (CR3BP) by differential correction and continuation: the Lyapunov, halo, axial and vertical families of the collinear Lagrange points in the Earth–Moon and Jupiter–Ganymede systems, and the distant retrograde (DRO), distant prograde (DPO) and low prograde (LPO) orbits around the Moon, with their stability, their bifurcations and the invariant manifolds of the unstable ones. A second part designs transfers from the near-rectilinear halo orbit of the Lunar Gateway to lunar repeating ground track (RGT) orbits, in a CR3BP with the GRAIL lunar gravity field.
 
-**[Open the orbit explorer](https://giuliomacri.github.io/CR3BP/)**: any of the 32,130 orbits it shows from the 22 families in 3D (the northern L1 halo family stops at orbit 283, the last that stays above the lunar surface; its table has all 739), with the forbidden region of its Jacobi constant, its period, stability indices and place in the Broucke diagram, its stable and unstable manifolds and its initial conditions, all propagated in the browser.
+**[Open the orbit explorer](https://giuliomacri.github.io/CR3BP/)**: any of the 32,130 orbits it shows from the 22 families in 3D (the northern L1 halo family stops at orbit 283, the last that stays above the lunar surface; its table has all 739), with the forbidden region of its Jacobi constant, its period, stability indices and place in the Broucke diagram, its stable and unstable manifolds, the homoclinic connections of the Lyapunov orbits and its initial conditions, all propagated in the browser.
 
 ## The thesis in brief
 
@@ -55,6 +55,7 @@ The monodromy matrix of each orbit gives its stability indices and Broucke's α 
 | `data/` | The 22 families as CSV tables (see `data/README.md`) |
 | `images/` | Figures of the thesis shown in this README |
 | `docs/` | The browser page, served by GitHub Pages |
+| `docs/connections.js` | Homoclinic connections of the Lyapunov orbits, for the page |
 | `docs/tools/make_gui_data.py` | Builds `docs/data` and `data/` from the `.mat` files of the families |
 | `docs/tools/make_textures.py` | Builds the surface maps of the primaries in `docs/assets/textures` |
 | `docs/tools/verify_orbits.mjs` | Propagates every stored orbit with the page's code and compares it with the thesis data |
@@ -90,7 +91,8 @@ The page in `docs/` loads the families from `docs/data` and, for the selected or
 - propagates it over one period with its state transition matrix (42 equations) with a Dormand–Prince 8(5,3) integrator, relative tolerance 10⁻¹²;
 - builds the monodromy matrix, from the state transition matrix at half period for the orbits symmetric about the xz plane (Breakwell & Brown, 1979), as in `stab_index.m`, and from the full period for the axial and vertical orbits, and from it the stability indices and Broucke's α and β;
 - draws the forbidden region of the xy plane for its Jacobi constant and the zero-velocity curve that bounds it;
-- for an unstable orbit, starts its unstable manifold 10⁻⁶ away from 30 points of the orbit, on both sides, along the eigenvector of the largest real multiplier carried along by the state transition matrix, and draws the stable manifold as its mirror image through the symmetry of the orbit.
+- for an unstable orbit, starts its unstable manifold 10⁻⁶ away from 30 points of the orbit, on both sides, along the eigenvector of the real multiplier of largest modulus carried along by the state transition matrix, and draws the stable manifold as its mirror image through the symmetry of the orbit;
+- on request, for a Lyapunov orbit of L1 or L2, finds its homoclinic connections as in chapter 4 of the thesis (`docs/connections.js`): it cuts 200 trajectories of the unstable manifold with the plane x = 1 − μ through the smaller primary (first and second crossing) and with the plane y = 0 at x < 0 (first crossing, in the interior region for L1 and the exterior region for L2), takes the cuts of the stable manifold as their mirror image, refines each crossing of the two curves by Newton's method on the two starting points along the orbit, and draws the connections and the two Poincaré maps. For the thesis examples it finds the two (1,2)-connections of the L1 orbit at C = 3.182 and the four (1,1)-connections in the interior region at C = 3.12, at the same points of the maps.
 
 The period, stability and Broucke plots show the values stored by the thesis code. To open the page locally, serve the `docs` folder, for example with `python -m http.server -d docs`, and open http://localhost:8000. To rebuild its data from the `.mat` files of the families (Python 3 with `numpy` and `h5py`):
 

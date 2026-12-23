@@ -79,7 +79,7 @@ function fatLine(points, color, widthPx) {
 
 // Many polylines of constant width on screen in one mesh, each with its own colour (sRGB),
 // translucent and hidden behind the primaries.
-const FAM_WIDTH = 1.7;
+const FAM_WIDTH = 1.7, CONN_WIDTH = 2.6;
 function colorLines(lines, widthPx, opacity) {
   let n = 0;
   for (const l of lines) n += l.pts.length / 3 - 1;
@@ -142,7 +142,7 @@ export class View3D {
     const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-0.4, -1, 0.6); this.scene.add(sun);
     this.loader = new THREE.TextureLoader();
     this.groups = {};
-    for (const k of ["bodies", "points", "zvc", "family", "orbit", "manifolds"]) { this.groups[k] = new THREE.Group(); this.scene.add(this.groups[k]); }
+    for (const k of ["bodies", "points", "zvc", "family", "orbit", "manifolds", "conn"]) { this.groups[k] = new THREE.Group(); this.scene.add(this.groups[k]); }
     this.labels = [];
     this.marker = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), new THREE.MeshBasicMaterial({ color: 0x2c6aa5, depthTest: false, transparent: true }));
     this.marker.renderOrder = 11;
@@ -202,6 +202,14 @@ export class View3D {
     this.request();
   }
 
+  // homoclinic connections: array of {pts: Float32Array xyz, color: [r,g,b]}, thicker than the family
+  setConnections(lines) {
+    this.clear(this.groups.conn);
+    this.connMesh = lines.length ? colorLines(lines, CONN_WIDTH, 1) : null;
+    if (this.connMesh) { this.connMesh.renderOrder = 5; this.groups.conn.add(this.connMesh); }
+    this.request();
+  }
+
   setOrbit(states, times, scale) {
     this.clear(this.groups.orbit);
     this.times = times; this.states = states;
@@ -211,7 +219,7 @@ export class View3D {
     for (const p of pts) if (p.distanceToSquared(keep[keep.length - 1]) > (1e-7 * scale) ** 2) keep.push(p);
     this.fat = fatLine(keep, INK, 2.6);
     this.groups.orbit.add(this.fat);
-    this.marker.scale.setScalar(scale * 0.013);
+    this.marker.scale.setScalar((this.frameR ?? scale) * 0.0137);
     this.request();
   }
 
@@ -273,6 +281,7 @@ export class View3D {
 
   // Camera presets around the centre c with radius r of what should be in view.
   frame(c, r, view = "3d") {
+    this.frameR = r; this.marker.scale.setScalar(r * 0.0137);     // the dot keeps its size on screen
     const tv = Math.tan((this.camera.fov / 2) * Math.PI / 180), dist = r / Math.min(tv, tv * this.camera.aspect) * 1.02;
     const dirs = { "3d": [-0.62, -0.95, 0.62], xy: [0, 0, 1], xz: [0, -1, 0], yz: [1, 0, 0] };
     const v = new THREE.Vector3(...dirs[view]).normalize();
@@ -299,10 +308,11 @@ export class View3D {
     }
     if (!this.dirty) return;
     this.dirty = false;
-    if (this.fat || this.famMesh) {
+    if (this.fat || this.famMesh || this.connMesh) {
       const v2 = new THREE.Vector2(), pr = this.renderer.getPixelRatio(); this.renderer.getDrawingBufferSize(v2);
       if (this.fat) { this.fat.material.uniforms.uRes.value.copy(v2); this.fat.material.uniforms.uWidth.value = 2.6 * pr; }
       if (this.famMesh) { this.famMesh.material.uniforms.uRes.value.copy(v2); this.famMesh.material.uniforms.uWidth.value = FAM_WIDTH * pr; }
+      if (this.connMesh) { this.connMesh.material.uniforms.uRes.value.copy(v2); this.connMesh.material.uniforms.uWidth.value = CONN_WIDTH * pr; }
     }
     this.renderer.render(this.scene, this.camera);
     const w = this.host.clientWidth, h = this.host.clientHeight, v = new THREE.Vector3();

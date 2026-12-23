@@ -1,6 +1,7 @@
 // Families of periodic orbits of the CR3BP: controls, plots and the 3D view.
 import * as K from "./cr3bp.js";
 import { View3D } from "./view3d.js";
+import { findConnections } from "./connections.js";
 
 // MATLAB's parula, sampled from the colour bars of the thesis figures (64 steps)
 const PARULA = [[0.2431,0.1529,0.6745],[0.2510,0.1686,0.7216],[0.2588,0.1843,0.7608],[0.2667,0.2000,0.8078],[0.2706,0.2196,0.8471],[0.2745,0.2392,0.8784],[0.2784,0.2588,0.9020],[0.2824,0.2824,0.9255],[0.2824,0.3059,0.9451],[0.2824,0.3255,0.9608],[0.2784,0.3490,0.9725],[0.2745,0.3686,0.9843],[0.2667,0.3922,0.9922],[0.2549,0.4157,0.9961],[0.2392,0.4392,0.9961],[0.2196,0.4627,0.9922],[0.1922,0.4902,0.9882],[0.1843,0.5098,0.9765],[0.1804,0.5333,0.9647],[0.1765,0.5529,0.9490],[0.1647,0.5725,0.9333],[0.1529,0.5922,0.9216],[0.1451,0.6078,0.9098],[0.1373,0.6235,0.8941],[0.1255,0.6392,0.8706],[0.1098,0.6549,0.8431],[0.0863,0.6706,0.8157],[0.0549,0.6824,0.7843],[0.0235,0.6941,0.7529],[0.0078,0.7059,0.7255],[0.0196,0.7176,0.6941],[0.0588,0.7255,0.6627],[0.1020,0.7529,0.7098],[0.1529,0.7451,0.6039],[0.1922,0.7529,0.5647],[0.2353,0.7608,0.5255],[0.2784,0.7647,0.4863],[0.3333,0.7686,0.4431],[0.3961,0.7686,0.4000],[0.4627,0.7647,0.3608],[0.5294,0.7569,0.3216],[0.5882,0.7490,0.2902],[0.6431,0.7412,0.2588],[0.6941,0.7333,0.2275],[0.7451,0.7255,0.1961],[0.7922,0.7176,0.1686],[0.8353,0.7098,0.1451],[0.8157,0.7490,0.1529],[0.9098,0.7020,0.1490],[0.9451,0.7098,0.1569],[0.9725,0.7294,0.1608],[0.9922,0.7569,0.1569],[0.9961,0.7882,0.1490],[0.9882,0.8196,0.1373],[0.9765,0.8510,0.1255],[0.9647,0.8784,0.1137],[0.9569,0.9098,0.0980],[0.9569,0.9373,0.0863],[0.9608,0.9647,0.0784],[0.9725,0.9765,0.0784],[0.9765,0.9804,0.0824],[0.9765,0.9804,0.0824],[0.9765,0.9804,0.0824],[0.9765,0.9804,0.0824]];
@@ -30,8 +31,8 @@ const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const GROUP_NAME = { Lyapunov: "Lyapunov", Halo: "Halo", Axial: "Axial", Vertical: "Vertical", DRO: "Around the Moon", DPO: "Around the Moon", LPO: "Around the Moon" };
 const EPS = 1e-6, N_MAN = 30;
 
-const state = { sys: "MOON", fam: "lyapunov-l1", i: 0, view: "3d", br: "all", family: true, zvc: true, man: false };
-let INDEX = null, FAM = null, orbit = null, playing = false, manGen = 0, famGeo = null;
+const state = { sys: "MOON", fam: "lyapunov-l1", i: 0, view: "3d", br: "all", family: true, zvc: true, man: false, conn: false };
+let INDEX = null, FAM = null, orbit = null, playing = false, manGen = 0, famGeo = null, connGen = 0, connFrame = false;
 const cache = new Map();
 
 /* ------------------------------------------------------------ formatting */
@@ -73,7 +74,7 @@ async function getFamily(sys, id) {
 function niceTicks(lo, hi, n = 5) {
   const span = hi - lo || 1, step0 = span / n, mag = 10 ** Math.floor(Math.log10(step0));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n + 0.5);
-  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(+v.toPrecision(12));
+  const out = []; for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : +v.toPrecision(12));
   return out;
 }
 const symlog = (v) => Math.sign(v) * Math.log10(1 + Math.abs(v));
@@ -296,6 +297,160 @@ function compute() {
   view.setManifolds([], []);
   manGen++;
   if (state.man && manOK && !playing) drawManifolds(manGen);
+
+  // homoclinic connections, for the Lyapunov orbits of L1 and L2 (chapter 4 of the thesis)
+  const connOK = FAM.group === "Lyapunov" && (FAM.L === 1 || FAM.L === 2) && manOK;
+  view.setConnections([]);
+  connGen++;
+  if (state.conn) {
+    if (connOK && !playing) drawConnections(connGen);
+    else clearConnections(playing ? "Paused while the family runs." : FAM.group === "Lyapunov" && (FAM.L === 1 || FAM.L === 2)
+      ? "This orbit has no real unstable direction, so it has no homoclinic connections to look for."
+      : "Homoclinic connections are computed for the Lyapunov orbits of L<sub>1</sub> and L<sub>2</sub>, as in chapter 4 of the thesis. Choose one of those families, or an example below.");
+  }
+}
+
+/* ------------------------------------------------------------ homoclinic connections */
+const CONN_COLORS = ["#1f9e3a", "#cc22cc", "#1a9fe0", "#7e2f8e", "#e07b00", "#8c6d00", "#127a7a", "#a0303a"];
+const CONN_EXAMPLES = [
+  { fam: "lyapunov-l1", C: 3.182, label: "L<sub>1</sub>, <span class=\"math\">C</span> = 3.182" },
+  { fam: "lyapunov-l2", C: 3.165, label: "L<sub>2</sub>, <span class=\"math\">C</span> = 3.165" },
+  { fam: "lyapunov-l1", C: 3.12, label: "L<sub>1</sub>, <span class=\"math\">C</span> = 3.12" },
+  { fam: "lyapunov-l2", C: 3.1, label: "L<sub>2</sub>, <span class=\"math\">C</span> = 3.1" },
+];
+const hexRGB = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+
+function clearConnections(msg) {
+  $("conn-panel").hidden = !state.conn;
+  $("conn-status").innerHTML = msg || "";
+  $("conn-list").innerHTML = "";
+  for (const id of ["p-sec", "p-far"]) $(id).innerHTML = "";
+  for (const id of ["c-sec", "c-far"]) $(id).innerHTML = "";
+  connAbout();
+}
+
+function connAbout() {
+  const S = INDEX.systems[state.sys], far = FAM.L === 2 ? "exterior" : "interior";
+  $("conn-about").innerHTML = `A homoclinic connection leaves the orbit along its unstable manifold <span class="math">W</span><sup>u</sup> and comes back along its stable manifold
+    <span class="math">W</span><sup>s</sup>, with no burn. The page starts ${CONN_N} trajectories of <span class="math">W</span><sup>u</sup> 10<sup>−6</sup> away from the orbit and cuts them with the plane
+    <span class="math">x</span> = 1 − <span class="math">μ</span> through the ${S.secondary} (branch towards the ${S.secondary}, first and second crossing) and with the plane
+    <span class="math">y</span> = 0 at <span class="math">x</span> &lt; 0 (other branch, first crossing, in the ${far} region). <span class="math">W</span><sup>s</sup> is the mirror image of
+    <span class="math">W</span><sup>u</sup> through <span class="math">y</span> → −<span class="math">y</span>, so its cuts are those of <span class="math">W</span><sup>u</sup> reflected.
+    Each crossing of the two curves is made exact by Newton's method on the two starting points along the orbit; (<span class="math">p</span>, <span class="math">q</span>) counts the
+    crossings of <span class="math">W</span><sup>u</sup> and <span class="math">W</span><sup>s</sup> with the plane. Same method as in chapter 4 of the thesis.`;
+}
+const CONN_N = 200;
+
+function drawConnections(gen) {
+  const S = INDEX.systems[state.sys];
+  clearConnections(`Looking for homoclinic connections of orbit ${state.i + 1}…`);
+  const job = findConnections({ mu: FAM.mu, X0: orbit.X0, T: orbit.T, vu: orbit.unstable.v, lambda: orbit.unstable.lambda,
+    radii: [S.r1_km / S.d_km, S.r2_km / S.d_km] }, { n: CONN_N });
+  const step = () => {
+    if (gen !== connGen) return;
+    const t0 = performance.now();
+    let r = { done: false };
+    while (!r.done && performance.now() - t0 < 18) r = job.next();
+    if (!r.done) { requestAnimationFrame(step); return; }
+    showConnections(r.value);
+  };
+  requestAnimationFrame(step);
+}
+
+function showConnections(res) {
+  const S = INDEX.systems[state.sys], far = FAM.L === 2 ? "exterior" : "interior";
+  // letters as in the thesis: around the secondary first, highest crossing velocity first
+  const sec = res.connections.filter((c) => c.key === "secondary").sort((a, b) => b.point[1] - a.point[1]);
+  const fr = res.connections.filter((c) => c.key === "far");
+  const letters = (i) => { let t = ""; for (i++; i > 0; i = Math.floor((i - 1) / 26)) t = String.fromCharCode(65 + (i - 1) % 26) + t; return t; };   // A ... Z, AA ...
+  const all = [...sec, ...fr].map((c, i) => ({ ...c, label: letters(i), color: CONN_COLORS[i % CONN_COLORS.length] }));
+  view.setConnections(all.map((c) => {
+    const pts = new Float32Array(c.pts.length * 3);
+    c.pts.forEach((y, i) => { pts[3 * i] = y[0]; pts[3 * i + 1] = y[1]; pts[3 * i + 2] = y[2]; });
+    return { pts, color: hexRGB(c.color) };
+  }));
+  const where = (c) => c.key === "secondary" ? `around the ${S.secondary}` : `${far} region${c.symmetric ? ", symmetric" : ""}`;
+  $("conn-status").innerHTML = all.length
+    ? `${all.length} homoclinic connection${all.length > 1 ? "s" : ""} of orbit ${state.i + 1} (<span class="math">C</span> = ${FAM.C[state.i].toFixed(4)}):`
+    : `No homoclinic connections of orbit ${state.i + 1} (<span class="math">C</span> = ${FAM.C[state.i].toFixed(4)}) on these two planes: the cuts of <span class="math">W</span><sup>u</sup> and <span class="math">W</span><sup>s</sup> do not cross.`;
+  const MAXLIST = 12;
+  $("conn-list").innerHTML = all.slice(0, MAXLIST).map((c) => `<li><i style="background:${c.color}"></i><b>${c.label}</b><span>(${c.p},${c.q}), ${where(c)}</span></li>`).join("")
+    + (all.length > MAXLIST ? `<li><i></i><b></b><span>and ${all.length - MAXLIST} more, on the map and in the view</span></li>` : "");
+  const dotted = (v) => `<tspan class="m">${v === "y" ? "ẏ" : "ẋ"}</tspan>`;
+  drawMap($("p-sec"), res.curves.secondary, all.filter((c) => c.key === "secondary"), ["y", dotted("y")], 0.3);
+  drawMap($("p-far"), res.curves.far, all.filter((c) => c.key === "far"), ["x", dotted("x")]);
+  $("c-sec").innerHTML = `Plane <span class="math">x</span> = 1 − <span class="math">μ</span>, through the ${S.secondary}: first cut of <span class="math">W</span><sup>u</sup> (blue) and second cut of <span class="math">W</span><sup>s</sup> (red).`;
+  $("c-far").innerHTML = `Plane <span class="math">y</span> = 0, <span class="math">x</span> &lt; 0, in the ${far} region: first cuts of <span class="math">W</span><sup>u</sup> (blue) and <span class="math">W</span><sup>s</sup> (red).`;
+  if (connFrame && all.length) {               // after the switch or an example: the connections from above, as in the thesis
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (const y of [...all.flatMap((c) => c.pts), ...orbit.states]) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], y[a]); hi[a] = Math.max(hi[a], y[a]); }
+    const c = lo.map((v, a) => (v + hi[a]) / 2), r = 0.56 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+    setView("xy", false); view.frame(c, r, "xy");
+  }
+  connFrame = false;
+}
+
+// Poincare map: the cut of W^u (blue) and of W^s (red) as curves, the connections as labelled points
+function drawMap(svg, curve, conns, labels, window) {
+  const W = 380, H = 300, m = { l: 58, r: 12, t: 10, b: 42 };
+  svg.innerHTML = "";
+  if (!curve) return;
+  const pts = [...curve.U, ...curve.S].filter((p) => p && (!window || Math.abs(p[0]) <= window));
+  if (pts.length < 3) {
+    el("text", { x: W / 2, y: H / 2, "text-anchor": "middle" }, svg).textContent = "No crossings of this plane";
+    return;
+  }
+  // the axes cover the bulk of the points: trajectories that graze a primary make a few very large values
+  const q = (arr, f) => { const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.round(f * (s.length - 1))))]; };
+  const rng = (i) => {                    // all points but outliers beyond 3 interquartile ranges
+    const a = pts.map((p) => p[i]), q1 = q(a, 0.25), q3 = q(a, 0.75), w = 3 * (q3 - q1 || 1e-3);
+    const keep = a.filter((v) => v >= q1 - w && v <= q3 + w);
+    let lo = Math.min(...keep), hi = Math.max(...keep);
+    for (const c of conns) { lo = Math.min(lo, c.point[i]); hi = Math.max(hi, c.point[i]); }
+    const pad = (hi - lo || 1) * 0.07; return [lo - pad, hi + pad];
+  };
+  const [x0, x1] = rng(0), [y0, y1] = rng(1);
+  const X = (v) => m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r), Y = (v) => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "none", stroke: "#d2d2d7" }, svg);
+  for (const v of niceTicks(x0, x1, 4)) { const x = X(v); el("line", { x1: x, x2: x, y1: H - m.b, y2: H - m.b + 4, stroke: "#86868b" }, svg); el("text", { x, y: H - m.b + 16, "text-anchor": "middle" }, svg).textContent = fmtTick(v); }
+  for (const v of niceTicks(y0, y1, 5)) { const y = Y(v); el("line", { x1: m.l - 4, x2: m.l, y1: y, y2: y, stroke: "#86868b" }, svg); el("text", { x: m.l - 7, y: y + 4, "text-anchor": "end" }, svg).textContent = fmtTick(v); }
+  const clip = el("clipPath", { id: svg.id + "-clip" }, svg); el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b }, clip);
+  const body = el("g", { "clip-path": `url(#${svg.id}-clip)` }, svg);
+  for (const [P, color] of [[curve.U, "#2357c6"], [curve.S, "#d2352b"]]) {
+    // one closed curve along the orbit's phase, broken where a trajectory was cut short or jumps
+    const seg = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if (a && b) seg.push(Math.hypot(X(b[0]) - X(a[0]), Y(b[1]) - Y(a[1]))); }
+    const lim = 25 * (q(seg, 0.5) || 1);
+    let d = "", pen = false;
+    for (let i = 0; i <= P.length; i++) {
+      const a = P[i % P.length], prev = P[(i - 1 + P.length) % P.length];
+      if (!a) { pen = false; continue; }
+      const jump = !prev || prev[2] !== a[2] || Math.hypot(X(a[0]) - X(prev[0]), Y(a[1]) - Y(prev[1])) > lim;
+      d += `${pen && !jump ? "L" : "M"}${X(a[0]).toFixed(1)},${Y(a[1]).toFixed(1)}`; pen = true;
+    }
+    el("path", { d, fill: "none", stroke: color, "stroke-width": 1.6, "stroke-linejoin": "round" }, body);
+  }
+  const taken = conns.map((c) => [X(c.point[0]), Y(c.point[1])]);   // labels keep clear of the points and of each other
+  for (const c of conns) el("circle", { cx: X(c.point[0]), cy: Y(c.point[1]), r: 4.5, fill: c.color, stroke: "#fff", "stroke-width": 1.5 }, svg);
+  const boxes = [];
+  for (const c of conns) {
+    const cx = X(c.point[0]), cy = Y(c.point[1]);
+    const free = (x, y) => boxes.every(([a, b]) => Math.abs(a - x) > 11 || Math.abs(b - y) > 13) && taken.every(([a, b]) => Math.hypot(a - x - 4, b - y + 4) > 8);
+    const at = [[7, -6], [7, 14], [-16, -6], [-16, 14], [7, -20], [-16, -20], [7, 28], [-16, 28]].map(([dx, dy]) => [cx + dx, cy + dy]).find(([x, y]) => free(x, y)) || [cx + 7, cy - 6];
+    boxes.push(at);
+    el("text", { x: at[0], y: at[1], class: "axl" }, svg).textContent = c.label;
+  }
+  el("text", { x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle", class: "axl" }, svg).innerHTML = `<tspan class="m">${labels[0]}</tspan>`;
+  el("text", { x: 14, y: (m.t + H - m.b) / 2, "text-anchor": "middle", class: "axl", transform: `rotate(-90 14 ${(m.t + H - m.b) / 2})` }, svg).innerHTML = labels[1];
+}
+
+async function connExample(ex) {
+  if (playing) stopPlay();
+  state.conn = true; $("t-conn").checked = true; connFrame = true;
+  const d = await getFamily("MOON", ex.fam);
+  let k = 0; for (let i = 0; i < d.n; i++) if (Math.abs(d.C[i] - ex.C) < Math.abs(d.C[k] - ex.C)) k = i;
+  if (state.sys !== "MOON") await setSystem("MOON", ex.fam, k);
+  else if (state.fam !== ex.fam) await loadFamily(ex.fam, k);
+  else select(k);
 }
 
 function drawManifolds(gen) {
@@ -389,16 +544,20 @@ $("slider").addEventListener("input", (e) => { if (playing) stopPlay(); select(+
 $("num").addEventListener("change", (e) => select((+e.target.value || 1) - 1));
 $("family").addEventListener("change", (e) => loadFamily(e.target.value));
 for (const b of $("seg-sys").children) b.addEventListener("click", () => { if (b.dataset.v !== state.sys) setSystem(b.dataset.v); });
-for (const b of $("seg-view").children) b.addEventListener("click", () => {
-  state.view = b.dataset.v; for (const c of $("seg-view").children) c.setAttribute("aria-pressed", c === b);
-  view.frame(famGeo.c, famGeo.r * 0.95, state.view);
-});
+function setView(v, frame = true) {
+  state.view = v; for (const c of $("seg-view").children) c.setAttribute("aria-pressed", c.dataset.v === v);
+  if (frame) view.frame(famGeo.c, famGeo.r * 0.95, state.view);
+}
+for (const b of $("seg-view").children) b.addEventListener("click", () => setView(b.dataset.v));
 for (const b of $("seg-br").children) b.addEventListener("click", () => {
   state.br = b.dataset.v; for (const c of $("seg-br").children) c.setAttribute("aria-pressed", c === b); drawPlots();
 });
 $("t-family").addEventListener("change", (e) => { state.family = e.target.checked; view.show("family", state.family); });
 $("t-zvc").addEventListener("change", (e) => { state.zvc = e.target.checked; view.show("zvc", state.zvc); if (state.zvc) view.setZVC(FAM.C[state.i], zvcBox()); });
 $("t-man").addEventListener("change", (e) => { state.man = e.target.checked; compute(); });
+$("t-conn").addEventListener("change", (e) => { state.conn = e.target.checked; connFrame = state.conn; $("conn-panel").hidden = !state.conn; compute(); });
+$("conn-ex").innerHTML = CONN_EXAMPLES.map((x, i) => `<button type="button" data-i="${i}">${x.label}</button>`).join("");
+for (const b of $("conn-ex").children) b.addEventListener("click", () => connExample(CONN_EXAMPLES[+b.dataset.i]));
 $("copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("ic").textContent); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Select and copy"; }
   setTimeout(() => { $("copy").textContent = "Copy"; }, 1600);
@@ -408,14 +567,14 @@ view.setPeriodAnim(!reduced);
 async function accuracy() {
   try {
     const a = await (await fetch("data/accuracy.json")).json();
-    let rows = "", last = "";
-    for (const f of a.families) {
-      if (f.system !== last) { rows += `<tr><th colspan="4" style="text-align:left;padding-top:10px">${INDEX.systems[f.system].name}</th></tr>`; last = f.system; }
-      rows += `<tr><td>${f.name}</td><td>${f.n.toLocaleString("en-US")}</td><td>${f.closing.toLocaleString("en-US")}</td><td>${sci(f.median, 1)}</td></tr>`;
+    for (const sys of ["MOON", "GANYMEDE"]) {           // one table for each system
+      const rows = a.families.filter((f) => f.system === sys).map((f) =>
+        `<tr><td>${f.name}</td><td>${f.n.toLocaleString("en-US")}</td><td>${f.closing.toLocaleString("en-US")}</td><td>${sci(f.median, 1)}</td></tr>`).join("");
+      $(`acc-${sys.toLowerCase()}`).innerHTML = `<thead><tr><th>${INDEX.systems[sys].name}</th><th>Orbits</th><th>Within 10<sup>−6</sup></th><th>Median miss</th></tr></thead><tbody>${rows}</tbody>`;
     }
-    $("acc").innerHTML = `<thead><tr><th>Family</th><th>Orbits</th><th>Within 10<sup>−6</sup></th><th>Median miss</th></tr></thead><tbody>${rows}</tbody>`;
     $("acc-text").innerHTML = a.text;
-  } catch { $("acc").remove(); $("acc-text").remove(); }
+    $("acc-left").innerHTML = a.left_out || "";
+  } catch { document.querySelector(".acc-block")?.remove(); }
 }
 
 (async function init() {
