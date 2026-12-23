@@ -1,0 +1,16 @@
+# MATLAB outputs (families, figures) and editor backups
+*.mat
+*.asv
+*.fig
+matlab/Moon_gravity_models/
+matlab/Moon_image/
+
+# browser page checks
+verification.csv
+verification.json
+
+# Python
+__pycache__/
+
+# macOS
+.DS_Store

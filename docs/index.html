@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CR3BP: Families of periodic orbits</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="33,027 periodic orbits of the circular restricted three-body problem in the Earth–Moon and Jupiter–Ganymede systems: Lyapunov, halo, axial, vertical, DRO, DPO and LPO families, propagated in the browser. MSc thesis of Giulio Macrì, Università di Padova.">
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --ink: #1d1d1f;
+    --ink-2: #6e6e73;
+    --ink-3: #86868b;
+    --hairline: #d2d2d7;
+    --fill: #f2f2f4;
+    --accent: #2c6aa5;
+    --accent-soft: #e6eff8;
+    --warn: #b0501a;
+    --c1: #0072bd;
+    --c2: #d95319;
+    --wu: #2357c6;
+    --ws: #d2352b;
+    --ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
+    --math: "Latin Modern Math", "STIX Two Math", "STIX Two Text", "Cambria Math", "Times New Roman", Times, serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.47 var(--ui); -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 3px solid rgba(44,106,165,.45); outline-offset: 2px; border-radius: 6px; }
+  .math { font-family: var(--math); font-style: italic; font-size: 1.12em; line-height: 1; }
+  .math sub { font-size: .72em; font-style: normal; }
+  .up { font-family: var(--math); font-style: normal; }
+  math.eq { font-size: 18px; margin: 12px 0 16px; color: var(--ink); text-align: center; overflow-x: auto; overflow-y: hidden; }
+
+  .bar { position: sticky; top: 0; z-index: 20; background: rgba(245,245,247,.82);
+         backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+         border-bottom: 1px solid rgba(0,0,0,.08); }
+  .bar-in { max-width: 1240px; margin: 0 auto; padding: 0 24px; height: 52px; display: flex; align-items: center; gap: 10px; }
+  .bar .name { font-weight: 600; font-size: 17px; letter-spacing: -.01em; }
+  .bar nav { margin-left: auto; display: flex; gap: 22px; font-size: 14px; }
+  .bar nav a { color: var(--ink); }
+
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+  .intro { padding: 36px 0 22px; }
+  .intro h1 { font: 600 40px/1.1 var(--display); letter-spacing: -.025em; margin: 0 0 10px; }
+  .intro p { font-size: 18px; line-height: 1.45; color: var(--ink-2); margin: 0; max-width: 820px; }
+  @media (max-width: 620px) { .wrap { padding: 0 14px; } .intro h1 { font-size: 30px; } .intro p { font-size: 16.5px; } }
+
+  .panel { background: var(--surface); border-radius: 22px; padding: 24px 26px; }
+  @media (max-width: 620px) { .panel { padding: 18px 16px; border-radius: 18px; } }
+  .panel h2 { font: 600 22px/1.15 var(--display); letter-spacing: -.015em; margin: 0; }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .stack > * + * { margin-top: 24px; }
+  .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  @media (max-width: 1080px) { .three { grid-template-columns: minmax(0, 1fr); } }
+
+  /* family control */
+  .ctl { position: sticky; top: 52px; z-index: 15; background: rgba(255,255,255,.92);
+         backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
+         border-radius: 18px; padding: 12px 18px; display: grid; gap: 10px 18px; align-items: center;
+         grid-template-columns: auto auto minmax(0, 1fr);
+         grid-template-areas: "sys fam which" "slider slider slider"; box-shadow: 0 1px 0 rgba(0,0,0,.04); }
+  .ctl #seg-sys { grid-area: sys; } .ctl .fam { grid-area: fam; } .ctl .which { grid-area: which; } .ctl .slider { grid-area: slider; }
+  @media (max-width: 820px) { .ctl { grid-template-columns: minmax(0, 1fr); grid-template-areas: "sys" "fam" "which" "slider"; }
+    .ctl .seg { display: grid; width: 100%; } }
+  @media (max-width: 620px) { .ctl { position: static; } }
+  .seg { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: #e8e8ed; border-radius: 9px; padding: 2px; }
+  .seg button { font: 13px/1 var(--ui); border: 0; background: transparent; color: var(--ink); padding: 7px 11px; border-radius: 7px; cursor: pointer; white-space: nowrap; }
+  .seg button[aria-pressed=true] { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.06); font-weight: 600; }
+  .seg button:disabled { color: var(--ink-3); cursor: default; }
+  .seg.small button { font-size: 12px; padding: 6px 8px; }
+  .fam select { font: 14px var(--ui); color: var(--ink); background: var(--fill); border: 1px solid transparent; border-radius: 8px;
+                padding: 6px 30px 6px 10px; -webkit-appearance: none; appearance: none; cursor: pointer; max-width: 100%;
+                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236e6e73' stroke-width='1.6'/%3E%3C/svg%3E");
+                background-repeat: no-repeat; background-position: right 10px center; }
+  .fam select:focus { background-color: #fff; border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(44,106,165,.18); }
+  @media (max-width: 820px) { .fam select { width: 100%; } }
+  .which { display: flex; align-items: center; gap: 10px; justify-self: end; font-size: 13.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  @media (max-width: 820px) { .which { justify-self: start; } }
+  .which input { font: 14px var(--ui); font-variant-numeric: tabular-nums; width: 74px; padding: 5px 8px; border: 1px solid transparent; border-radius: 8px; background: var(--fill); color: var(--ink); }
+  .which input:focus { background: #fff; border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px rgba(44,106,165,.18); }
+  .play { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--accent); color: #fff; cursor: pointer;
+          display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .play svg { width: 14px; height: 14px; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 24px; background: transparent; margin: 0; cursor: pointer; --p: 50%; }
+  input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px;
+    background: linear-gradient(to right, var(--accent) 0 var(--p), #dedee3 var(--p) 100%); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; margin-top: -8px; border-radius: 50%;
+    background: #fff; box-shadow: 0 .5px 4px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.08); }
+  input[type=range]::-moz-range-track { height: 4px; border-radius: 2px; background: #dedee3; }
+  input[type=range]::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--accent); }
+  input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #fff;
+    box-shadow: 0 .5px 4px rgba(0,0,0,.28), 0 0 0 .5px rgba(0,0,0,.08); }
+  .slider { display: grid; grid-template-columns: auto auto minmax(0,1fr) auto; gap: 10px; align-items: center; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+  /* 3D view */
+  .view-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; }
+  @media (max-width: 980px) { .view-wrap { grid-template-columns: minmax(0, 1fr); } }
+  .view { position: relative; height: 600px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px #ececf0; touch-action: none; }
+  @media (max-width: 980px) { .view { height: 480px; } }
+  @media (max-width: 620px) { .view { height: 380px; } }
+  .view canvas { display: block; width: 100%; height: 100%; }
+  .labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .lab { position: absolute; left: 0; top: 0; font-size: 12.5px; color: var(--ink); white-space: nowrap; margin: -20px 0 0 6px; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+  .lab.lp { font-family: var(--math); font-style: italic; font-size: 14px; margin: -18px 0 0 4px; }
+  .lab.lp sub { font-style: normal; font-size: .72em; }
+  .view-tools { position: absolute; left: 12px; top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .view-tools .seg { background: rgba(232,232,237,.92); }
+  .side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .kv { background: var(--fill); border-radius: 12px; padding: 9px 12px; min-width: 0; }
+  .kv .k { font-size: 12px; color: var(--ink-2); }
+  .kv .v { font: 600 17px/1.3 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kv .u { font-size: 11.5px; color: var(--ink-3); }
+  .kv.warn .v { color: var(--warn); }
+  @media (max-width: 980px) { .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .side .wide { grid-column: 1 / -1; } }
+  .toggles { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
+  @media (max-width: 980px) { .toggles { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: 8px 20px; } }
+  .tog { display: flex; align-items: center; gap: 10px; font-size: 13.5px; cursor: pointer; user-select: none; }
+  .tog input { -webkit-appearance: none; appearance: none; width: 34px; height: 20px; border-radius: 10px; background: #dedee3; position: relative; cursor: pointer; flex: none; margin: 0; transition: background .15s; }
+  .tog input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 .5px 2px rgba(0,0,0,.3); transition: transform .15s; }
+  .tog input:checked { background: var(--accent); }
+  .tog input:checked::after { transform: translateX(14px); }
+  .tog input:disabled { opacity: .45; cursor: default; }
+  .tog i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: 3px; }
+  .status { font-size: 12.5px; color: var(--ink-2); margin: 0; min-height: 1.4em; }
+  .caption { font-size: 12.5px; color: var(--ink-2); margin: 12px 0 0; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); }
+  .legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: 3px; margin-right: 6px; }
+  .legend i.dot { width: 9px; height: 9px; border-radius: 50%; vertical-align: -1px; }
+  .cbar { display: flex; align-items: center; gap: 8px; white-space: nowrap; flex-wrap: wrap; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .cbar span.g { display: inline-block; width: 120px; height: 8px; border-radius: 4px; }
+
+  /* plots */
+  .fig { position: relative; }
+  .fig svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .fig svg text { font: 11.5px var(--ui); fill: var(--ink-2); }
+  .fig svg text.axl { font-size: 12.5px; fill: var(--ink); }
+  .fig svg text.m, .fig svg tspan.m { font-family: var(--math); font-style: italic; font-size: 15px; fill: var(--ink); }
+  .tip { position: absolute; pointer-events: none; background: rgba(29,29,31,.92); color: #fff; font-size: 12px; line-height: 1.4;
+         padding: 7px 9px; border-radius: 8px; white-space: nowrap; transform: translate(-50%, calc(-100% - 10px)); display: none; z-index: 5; font-variant-numeric: tabular-nums; }
+
+  /* initial conditions */
+  .ic { position: relative; background: var(--fill); border-radius: 12px; padding: 14px 16px; overflow-x: auto; }
+  .ic pre { margin: 0; font: 13px/1.6 var(--mono); color: var(--ink); }
+  .copy { font: 13px var(--ui); border: 0; background: var(--accent); color: #fff; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
+  .tools { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+  .about { padding: 44px 0 10px; }
+  .about h2 { font: 600 26px/1.15 var(--display); letter-spacing: -.02em; margin: 0 0 16px; }
+  .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+  @media (max-width: 820px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+  .cols h3 { font-size: 15px; margin: 0 0 6px; }
+  .cols p { margin: 0 0 8px; color: var(--ink-2); font-size: 14.5px; }
+  table.acc { border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; margin-top: 8px; width: 100%; }
+  table.acc th { font: 500 12px var(--ui); color: var(--ink-2); text-align: right; padding: 0 0 6px 12px; white-space: nowrap; }
+  table.acc th:first-child, table.acc td:first-child { text-align: left; padding-left: 0; }
+  table.acc td { padding: 4px 0 4px 12px; border-top: 1px solid #ececf0; text-align: right; white-space: nowrap; }
+  table.acc td:first-child { white-space: normal; }
+  .acc-wrap { overflow-x: auto; }
+  footer { border-top: 1px solid var(--hairline); margin-top: 36px; padding: 22px 0 40px; font-size: 13px; color: var(--ink-2); }
+  footer p { margin: 0 0 6px; max-width: 900px; }
+  @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-in">
+    <span class="name">CR3BP</span>
+    <nav>
+      <a href="https://github.com/giuliomacri/CR3BP/tree/main/data">Data</a>
+      <a href="https://github.com/giuliomacri/CR3BP">Code</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="intro">
+    <h1>Families of periodic orbits in the restricted three-body problem</h1>
+    <p>The 23 families of my MSc thesis in the Earth–Moon and Jupiter–Ganymede systems: Lyapunov, halo, axial and vertical
+      orbits around the collinear Lagrange points, and distant retrograde, distant prograde and low prograde orbits around the Moon.
+      Each of the 33,027 orbits is propagated in your browser from its initial conditions, with its monodromy matrix.</p>
+  </section>
+
+  <div class="ctl" role="group" aria-label="Family and orbit">
+    <div class="seg" id="seg-sys" role="group" aria-label="System">
+      <button data-v="MOON">Earth–Moon</button><button data-v="GANYMEDE">Jupiter–Ganymede</button>
+    </div>
+    <div class="fam"><select id="family" aria-label="Family"></select></div>
+    <div class="which">
+      <button class="play" id="play" aria-label="Run through the family"><svg viewBox="0 0 14 14" id="play-ico"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg></button>
+      <span>Orbit</span><input id="num" type="number" min="1" step="1" aria-label="Orbit number"><span id="of">of –</span>
+    </div>
+    <div class="slider"><span id="c-lo">–</span><span class="math" aria-hidden="true">C</span><input type="range" id="slider" min="0" max="1" step="1" aria-label="Orbit along the family"><span id="c-hi">–</span></div>
+  </div>
+
+  <div class="stack" style="margin-top:24px">
+    <section class="panel" aria-labelledby="h-orbit">
+      <div class="panel-head">
+        <h2 id="h-orbit">Orbit</h2>
+        <div class="cbar"><span>Family coloured by <span class="math">C</span></span><span id="cb-lo">–</span><span class="g" id="cb-g"></span><span id="cb-hi">–</span></div>
+      </div>
+      <div class="view-wrap">
+        <div class="view" id="view">
+          <div class="labels" id="labels"></div>
+          <div class="view-tools">
+            <div class="seg small" id="seg-view" role="group" aria-label="View">
+              <button data-v="3d">3D</button><button data-v="xy"><span class="up">xy</span></button><button data-v="xz"><span class="up">xz</span></button><button data-v="yz"><span class="up">yz</span></button>
+            </div>
+          </div>
+        </div>
+        <div class="side">
+          <div class="kv wide"><div class="k">Jacobi constant <span class="math">C</span></div><div class="v" id="r-C">–</div></div>
+          <div class="kv"><div class="k">Period <span class="math">T</span></div><div class="v" id="r-T">–</div><div class="u" id="r-Tu">days</div></div>
+          <div class="kv"><div class="k">Largest multiplier</div><div class="v" id="r-lam">–</div><div class="u" id="r-lamu">|<span class="math">λ</span>|</div></div>
+          <div class="kv wide"><div class="k">Stability indices <span class="math">ν</span><sub>1</sub>, <span class="math">ν</span><sub>2</sub></div><div class="v" id="r-nu">–</div></div>
+          <div class="kv" id="kv-clos"><div class="k">Closes to</div><div class="v" id="r-clos">–</div><div class="u">|<span class="math">X</span>(<span class="math">T</span>) − <span class="math">X</span><sub>0</sub>|</div></div>
+          <div class="kv" id="kv-ca"><div class="k" id="r-cak">Closest approach</div><div class="v" id="r-ca">–</div><div class="u">km above the surface</div></div>
+          <div class="toggles">
+            <label class="tog"><input type="checkbox" id="t-family" checked> Family</label>
+            <label class="tog"><input type="checkbox" id="t-zvc" checked> Forbidden region at this <span class="math">C</span></label>
+            <label class="tog"><input type="checkbox" id="t-man"> Manifolds <span><i style="background:var(--wu)"></i><span class="math">W</span><sup>u</sup> <i style="background:var(--ws);margin-left:4px"></i><span class="math">W</span><sup>s</sup></span></label>
+          </div>
+          <p class="status wide" id="status"></p>
+        </div>
+      </div>
+      <p class="caption">Rotating frame centred on the barycentre, in units of the distance between the primaries, which are drawn to scale.
+        The black line is the selected orbit, propagated over one period; the dot moves along it in the direction of motion.
+        The shaded area of the <span class="math">xy</span> plane cannot be reached with the selected Jacobi constant, and its edge is the zero-velocity curve.
+        Drag to rotate, scroll or pinch to zoom.</p>
+    </section>
+
+    <div class="three">
+      <section class="panel" aria-labelledby="h-per">
+        <div class="panel-head"><h2 id="h-per">Period</h2></div>
+        <div class="fig"><svg id="p-per" viewBox="0 0 380 300" role="img" aria-label="Period against Jacobi constant"></svg><div class="tip"></div></div>
+        <p class="caption">Period against the Jacobi constant along the family. Point at an orbit to read it, click to select it.</p>
+      </section>
+      <section class="panel" aria-labelledby="h-stab">
+        <div class="panel-head">
+          <h2 id="h-stab">Stability</h2>
+          <div class="legend"><span><i style="background:var(--c1)"></i><span class="math">ν</span><sub>1</sub></span><span><i style="background:var(--c2)"></i><span class="math">ν</span><sub>2</sub></span></div>
+        </div>
+        <div class="fig"><svg id="p-stab" viewBox="0 0 380 300" role="img" aria-label="Stability indices against Jacobi constant"></svg><div class="tip"></div></div>
+        <p class="caption">Stability indices of the thesis (real parts), on a symmetric logarithmic scale. The orbit is linearly stable where both lie between −1 and 1.</p>
+      </section>
+      <section class="panel" aria-labelledby="h-br">
+        <div class="panel-head">
+          <h2 id="h-br">Broucke diagram</h2>
+          <div class="seg small" id="seg-br" role="group" aria-label="Range of the Broucke diagram"><button data-v="all">Family</button><button data-v="zoom">Stable region</button></div>
+        </div>
+        <div class="fig"><svg id="p-br" viewBox="0 0 380 300" role="img" aria-label="Broucke diagram"></svg><div class="tip"></div></div>
+        <div class="legend" id="br-legend" style="margin-top:6px"></div>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="h-ic">
+      <div class="panel-head">
+        <h2 id="h-ic">Initial conditions</h2>
+        <div class="tools"><a id="csv" class="count" href="#">Whole family as CSV</a><button class="copy" id="copy">Copy</button></div>
+      </div>
+      <div class="ic"><pre id="ic"></pre></div>
+      <p class="caption">Non-dimensional, as stored by the thesis code: state at <span class="math">t</span> = 0 in the rotating frame and the full period. Paste into MATLAB and propagate with <code>CR3BP_eom.m</code> (set <code>mu</code> as above).</p>
+    </section>
+  </div>
+
+  <section class="about" aria-labelledby="h-about">
+    <h2 id="h-about">How it works</h2>
+    <div class="cols">
+      <div>
+        <h3>The model</h3>
+        <p>A spacecraft of negligible mass moves under the gravity of two primaries on circular orbits about their barycentre.
+          In the frame that rotates with them, with the larger primary at <span class="math">x</span> = −<span class="math">μ</span> and the smaller one at 1 − <span class="math">μ</span>,</p>
+        <math display="block" class="eq">
+          <mrow><mover><mi>x</mi><mo>¨</mo></mover><mo>−</mo><mn>2</mn><mover><mi>y</mi><mo>˙</mo></mover><mo>=</mo><msub><mi mathvariant="normal">Ω</mi><mi>x</mi></msub><mo>,</mo><mspace width="0.8em"></mspace><mover><mi>y</mi><mo>¨</mo></mover><mo>+</mo><mn>2</mn><mover><mi>x</mi><mo>˙</mo></mover><mo>=</mo><msub><mi mathvariant="normal">Ω</mi><mi>y</mi></msub><mo>,</mo><mspace width="0.8em"></mspace><mover><mi>z</mi><mo>¨</mo></mover><mo>=</mo><msub><mi mathvariant="normal">Ω</mi><mi>z</mi></msub><mo>,</mo></mrow>
+        </math>
+        <math display="block" class="eq">
+          <mrow><mi mathvariant="normal">Ω</mi><mo>=</mo><mfrac><mrow><msup><mi>x</mi><mn>2</mn></msup><mo>+</mo><msup><mi>y</mi><mn>2</mn></msup></mrow><mn>2</mn></mfrac><mo>+</mo><mfrac><mrow><mn>1</mn><mo>−</mo><mi>μ</mi></mrow><msub><mi>r</mi><mn>1</mn></msub></mfrac><mo>+</mo><mfrac><mi>μ</mi><msub><mi>r</mi><mn>2</mn></msub></mfrac><mo>,</mo><mspace width="1em"></mspace><mi>C</mi><mo>=</mo><mn>2</mn><mi mathvariant="normal">Ω</mi><mo>−</mo><msup><mi>v</mi><mn>2</mn></msup><mo>.</mo></mrow>
+        </math>
+        <p>Lengths are in units of the distance between the primaries and times in units of 1/<span class="math">n</span>, so the primaries
+          go round once in 2π. <span class="math">μ</span> = <span id="mu-moon">0.0121505856</span> for the Earth–Moon system and
+          <span id="mu-gan">7.804 × 10<sup>−5</sup></span> for Jupiter–Ganymede.</p>
+      </div>
+      <div>
+        <h3>The families</h3>
+        <p>Every family was computed in MATLAB by differential correction and natural continuation: each orbit starts on a
+          plane or an axis of symmetry, is propagated to its next perpendicular crossing, and its initial conditions are
+          corrected with the state transition matrix until the corrections fall below a tolerance between 10<sup>−8</sup> and 10<sup>−13</sup>.
+          The next orbit starts from the last one, a small step further along the family.</p>
+        <p>The stability of an orbit comes from its monodromy matrix <span class="math">M</span>, the state transition matrix
+          over one period. Its nontrivial eigenvalues come in pairs <span class="math">λ</span>, 1/<span class="math">λ</span>, and</p>
+        <math display="block" class="eq">
+          <mrow><msub><mi>ν</mi><mi>i</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo>(</mo><msub><mi>λ</mi><mi>i</mi></msub><mo>+</mo><mfrac><mn>1</mn><msub><mi>λ</mi><mi>i</mi></msub></mfrac><mo>)</mo></mrow><mo>,</mo></mrow>
+        </math>
+        <math display="block" class="eq">
+          <mrow><mi>α</mi><mo>=</mo><mn>2</mn><mo>−</mo><mi>tr</mi><mi>M</mi><mo>,</mo><mspace width="1em"></mspace>
+            <mi>β</mi><mo>=</mo><mfrac><mrow><msup><mi>α</mi><mn>2</mn></msup><mo>+</mo><mn>2</mn><mo>−</mo><mi>tr</mi><msup><mi>M</mi><mn>2</mn></msup></mrow><mn>2</mn></mfrac><mo>.</mo></mrow>
+        </math>
+        <p>On the lines of the Broucke diagram a multiplier crosses the unit circle at a root of unity, where a new family branches off.</p>
+      </div>
+      <div>
+        <h3>What the page computes</h3>
+        <p>The selected orbit is propagated over one period together with its state transition matrix (42 equations) by a
+          Dormand–Prince 8(5,3) integrator with relative tolerance 10<sup>−12</sup>. For orbits symmetric about the
+          <span class="math">xz</span> plane, <span class="math">M</span> is built from the matrix at half period (Breakwell and Brown, 1979), as in the thesis code.</p>
+        <p>The manifolds start 10<sup>−6</sup> away from 30 points of the orbit, on both sides, along the eigenvector of the largest real multiplier carried along by the
+          state transition matrix, and are propagated until they leave the view or reach a primary. The stable manifold is the mirror image of the unstable one
+          through the symmetry of the orbit.</p>
+        <p id="acc-text">Every stored orbit was checked by propagating it over one period here and in SciPy:</p>
+        <div class="acc-wrap"><table class="acc" id="acc"></table></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Macrì, G. Periodic orbits in the circular restricted three-body problem and transfers from the Lunar Gateway to lunar repeating ground track orbits.
+      MSc thesis in Mathematical Engineering, Università di Padova, academic year 2022–2023. Advisor: Prof. Stefano Casotto; co-advisor: Dr. Nicola Baresi (University of Surrey).</p>
+    <p>Surface maps: Earth and Moon from the maps of my MATLAB figures; Ganymede from the USGS Astrogeology Voyager–Galileo mosaic (public domain);
+      Jupiter from the colours of a photograph of the disc, as bands of latitude.</p>
+    <p>Everything is computed in your browser.</p>
+  </footer>
+</main>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
