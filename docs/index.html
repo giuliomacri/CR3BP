@@ -103,6 +103,8 @@
   /* 3D view */
   .view-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 22px; }
   @media (max-width: 980px) { .view-wrap { grid-template-columns: minmax(0, 1fr); } }
+  .view canvas:focus { outline: none; }
+  .view canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
   .view { position: relative; height: 600px; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: inset 0 0 0 1px #ececf0; touch-action: none; }
   @media (max-width: 980px) { .view { height: 480px; } }
   @media (max-width: 620px) { .view { height: 380px; } }
@@ -260,7 +262,9 @@
       <p class="caption">Rotating frame centred on the barycentre, in units of the distance between the primaries, which are drawn to scale.
         The black line is the selected orbit, propagated over one period; the dot moves along it in the direction of motion.
         The shaded area of the <span class="math">xy</span> plane cannot be reached with the selected Jacobi constant, and its edge is the zero-velocity curve.
-        Drag to rotate, scroll or pinch to zoom.</p>
+        In 3D, drag to rotate and right-drag (or shift-drag, or use two fingers) to move the view; in the <span class="math">xy</span>,
+        <span class="math">xz</span> and <span class="math">yz</span> views, drag to move and right-drag to rotate. Scroll or pinch to zoom; after a click on the view,
+        the arrow keys move it.</p>
     </section>
 
     <section class="panel" id="conn-panel" aria-labelledby="h-conn" hidden>

@@ -138,6 +138,12 @@ export class View3D {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true; this.controls.dampingFactor = 0.12;
     this.controls.addEventListener("change", () => this.request());
+    // the arrow keys move the view once it has focus (a click on it gives it focus)
+    const cv = this.renderer.domElement;
+    cv.tabIndex = 0; cv.setAttribute("aria-label", "Orbit view: drag to rotate or move, arrow keys to move, scroll to zoom");
+    this.controls.listenToKeyEvents(cv); this.controls.keyPanSpeed = 24;
+    cv.addEventListener("pointerdown", () => cv.focus({ preventScroll: true }));
+    this.setDrag("3d");
     this.scene.add(new THREE.AmbientLight(0xffffff, 1.6));
     const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(-0.4, -1, 0.6); this.scene.add(sun);
     this.loader = new THREE.TextureLoader();
@@ -280,7 +286,16 @@ export class View3D {
   show(name, on) { this.groups[name].visible = on; this.request(); }
 
   // Camera presets around the centre c with radius r of what should be in view.
+  // in 3D a drag rotates and a right-drag (or shift-drag, or two fingers) moves the view; in the flat views a drag
+  // moves it and a right-drag rotates it
+  setDrag(view) {
+    const flat = view !== "3d", M = THREE.MOUSE, T = THREE.TOUCH;
+    this.controls.mouseButtons = { LEFT: flat ? M.PAN : M.ROTATE, MIDDLE: M.DOLLY, RIGHT: flat ? M.ROTATE : M.PAN };
+    this.controls.touches = { ONE: flat ? T.PAN : T.ROTATE, TWO: T.DOLLY_PAN };
+  }
+
   frame(c, r, view = "3d") {
+    this.setDrag(view);
     this.frameR = r; this.marker.scale.setScalar(r * 0.0137);     // the dot keeps its size on screen
     const tv = Math.tan((this.camera.fov / 2) * Math.PI / 180), dist = r / Math.min(tv, tv * this.camera.aspect) * 1.02;
     const dirs = { "3d": [-0.62, -0.95, 0.62], xy: [0, 0, 1], xz: [0, -1, 0], yz: [1, 0, 0] };
