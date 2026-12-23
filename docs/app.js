@@ -31,7 +31,7 @@ const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const GROUP_NAME = { Lyapunov: "Lyapunov", Halo: "Halo", Axial: "Axial", Vertical: "Vertical", DRO: "Around the Moon", DPO: "Around the Moon", LPO: "Around the Moon" };
 const EPS = 1e-6, N_MAN = 30;
 
-const state = { sys: "MOON", fam: "lyapunov-l1", i: 0, view: "3d", br: "all", family: true, zvc: true, man: false, conn: false };
+const state = { sys: "MOON", fam: "lyapunov-l1", i: 0, view: "3d", drag: "rotate", br: "all", family: true, zvc: true, man: false, conn: false };
 let INDEX = null, FAM = null, orbit = null, playing = false, manGen = 0, famGeo = null, connGen = 0, connFrame = false;
 const cache = new Map();
 
@@ -286,7 +286,7 @@ function compute() {
   if (near[1] < 0) st.push(`The orbit passes inside ${near[0] === "Moon" || near[0] === "Earth" ? "the " + near[0] : near[0]}: the model treats the primaries as point masses.`);
   orbit.unstable = K.unstableDirection(orbit.M, orbit);
   const manOK = orbit.unstable && Math.abs(orbit.unstable.lambda) > 1.0001 && orbit.closure < 1e-3;
-  $("t-man").disabled = !manOK;
+  setSwitch("t-man", manOK, state.man);
   if (!orbit.unstable) st.push(orbit.complex ? "Its multipliers form a complex quadruplet (complex instability), so it has no real unstable direction to draw manifolds from." : "The orbit is linearly stable: it has no stable and unstable manifolds.");
   $("status").innerHTML = st.join(" ");
 
@@ -300,14 +300,20 @@ function compute() {
 
   // homoclinic connections, for the Lyapunov orbits of L1 and L2 (chapter 4 of the thesis)
   const connOK = FAM.group === "Lyapunov" && (FAM.L === 1 || FAM.L === 2) && manOK;
+  setSwitch("t-conn", connOK, state.conn);
   view.setConnections([]);
   connGen++;
-  if (state.conn) {
-    if (connOK && !playing) drawConnections(connGen);
-    else clearConnections(playing ? "Paused while the family runs." : FAM.group === "Lyapunov" && (FAM.L === 1 || FAM.L === 2)
-      ? "This orbit has no real unstable direction, so it has no homoclinic connections to look for."
-      : "Homoclinic connections are computed for the Lyapunov orbits of L<sub>1</sub> and L<sub>2</sub>, as in chapter 4 of the thesis. Choose one of those families, or an example below.");
-  }
+  if (state.conn && connOK) {
+    if (!playing) drawConnections(connGen);
+    else clearConnections("Paused while the family runs.");
+  } else $("conn-panel").hidden = true;
+}
+
+// a switch that does nothing for this orbit is greyed out and shown off; it comes back as the visitor left it
+function setSwitch(id, ok, on) {
+  const t = $(id);
+  t.disabled = !ok; t.checked = ok && on;
+  t.closest(".tog").classList.toggle("dis", !ok);
 }
 
 /* ------------------------------------------------------------ homoclinic connections */
@@ -549,6 +555,12 @@ function setView(v, frame = true) {
   if (frame) view.frame(famGeo.c, famGeo.r * 0.95, state.view);
 }
 for (const b of $("seg-view").children) b.addEventListener("click", () => setView(b.dataset.v));
+function setDrag(m) {
+  state.drag = m; for (const c of $("seg-drag").children) c.setAttribute("aria-pressed", c.dataset.v === m);
+  view.setDrag(m);
+}
+for (const b of $("seg-drag").children) b.addEventListener("click", () => setDrag(b.dataset.v));
+setDrag(state.drag);
 for (const b of $("seg-br").children) b.addEventListener("click", () => {
   state.br = b.dataset.v; for (const c of $("seg-br").children) c.setAttribute("aria-pressed", c === b); drawPlots();
 });
