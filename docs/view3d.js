@@ -151,7 +151,7 @@ export class View3D {
     this.clear(this.groups.family);
     for (const l of lines) {
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(l.pts, 3));
-      const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: new THREE.Color().setRGB(...l.color, THREE.SRGBColorSpace), transparent: true, opacity: 0.55 }));
+      const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: new THREE.Color().setRGB(...l.color, THREE.SRGBColorSpace), transparent: true, opacity: 0.7 }));
       this.groups.family.add(m);
     }
     this.request();

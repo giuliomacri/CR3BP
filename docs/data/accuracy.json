@@ -1,41 +1,41 @@
 {
- "text": "All 33,027 stored orbits were propagated over one period with this page's code, and with SciPy's DOP853 at relative tolerance 10<sup>−12</sup>; the two give the same misses. 31,572 orbits come back to within 10<sup>−6</sup> of their initial state; most of the rest are strongly unstable orbits, where the last digits of the stored state grow by the largest multiplier over one period. 28 orbits, the last ones of the Lyapunov <span class=\"math\">L</span><sub>1</sub> and <span class=\"math\">L</span><sub>3</sub>, axial <span class=\"math\">L</span><sub>1</sub> and eastern LPO families, miss by more than 10<sup>−3</sup>. The Jacobi constant changes by less than 2 × 10<sup>−10</sup> along any orbit, and <span class=\"math\">α</span>, <span class=\"math\">β</span> agree with the thesis values with median relative differences between 6 × 10<sup>−11</sup> and 10<sup>−7</sup>.",
+ "text": "All 32,586 stored orbits were propagated over one period with this page's code, and with SciPy's DOP853 at relative tolerance 10<sup>−12</sup>; in every family the two give the same largest miss to within 15%. 31,157 orbits come back to within 10<sup>−6</sup> of their initial state; most of the rest are strongly unstable orbits, where the last digits of the stored state grow by the largest multiplier over one period. The 18 that miss by more than 10<sup>−3</sup> are the last orbits of the eastern LPO family, whose largest multiplier is above 75; at half period they still cross their plane of symmetry to within 3 × 10<sup>−7</sup>. The Jacobi constant changes by less than 2 × 10<sup>−11</sup> along any orbit, and <span class=\"math\">α</span>, <span class=\"math\">β</span> agree with the thesis values with median relative differences between 6 × 10<sup>−11</sup> and 1.2 × 10<sup>−7</sup>. 441 orbits of the thesis files are left out: the last ones of the Lyapunov <span class=\"math\">L</span><sub>1</sub> and <span class=\"math\">L</span><sub>3</sub>, halo <span class=\"math\">L</span><sub>3</sub> and axial <span class=\"math\">L</span><sub>1</sub> families, which miss their plane or axis of symmetry at half period by more than 10<sup>−6</sup>, and the orbits where the continuation had jumped to another family (Lyapunov <span class=\"math\">L</span><sub>2</sub> from orbit 592, Lyapunov <span class=\"math\">L</span><sub>3</sub> from 1975, DPO from 934, and two DRO orbits).",
  "families": [
   {
    "system": "MOON",
    "id": "lyapunov-l1",
    "name": "Lyapunov L1",
-   "n": 623,
-   "closing": 612,
-   "open": 6,
-   "median": 3.009246238105162e-10,
-   "max": 1.6138569828576736,
+   "n": 611,
+   "closing": 611,
+   "open": 0,
+   "median": 2.814417381985745e-10,
+   "max": 4.1326885464902456e-07,
    "dC": 3.0730973321624333e-13,
-   "alpha_rel_median": 1.4654570684062717e-9
+   "alpha_rel_median": 1.2095185940955217e-09
   },
   {
    "system": "MOON",
    "id": "lyapunov-l2",
    "name": "Lyapunov L2",
-   "n": 1000,
-   "closing": 945,
+   "n": 591,
+   "closing": 536,
    "open": 0,
-   "median": 7.36591784022181e-11,
-   "max": 0.00002996500133616802,
+   "median": 2.714724836848638e-10,
+   "max": 2.996500133616802e-05,
    "dC": 2.9984903449076228e-12,
-   "alpha_rel_median": 1.7320714271300346e-10
+   "alpha_rel_median": 4.0052932343150364e-10
   },
   {
    "system": "MOON",
    "id": "lyapunov-l3",
    "name": "Lyapunov L3",
-   "n": 1980,
-   "closing": 1965,
-   "open": 3,
-   "median": 1.2149097504192674e-11,
-   "max": 0.030871630059655347,
-   "dC": 1.756084166970595e-10,
-   "alpha_rel_median": 6.214432872089259e-11
+   "n": 1968,
+   "closing": 1960,
+   "open": 0,
+   "median": 1.2073937174214903e-11,
+   "max": 5.565840949219803e-05,
+   "dC": 1.7844836719405066e-11,
+   "alpha_rel_median": 6.224130432421535e-11
   },
   {
    "system": "MOON",
@@ -44,10 +44,10 @@
    "n": 739,
    "closing": 467,
    "open": 0,
-   "median": 2.4633445537178925e-7,
-   "max": 0.000008696156412635224,
+   "median": 2.4633445537178925e-07,
+   "max": 8.696156412635224e-06,
    "dC": 4.4719783431901305e-13,
-   "alpha_rel_median": 1.6727094600337243e-8
+   "alpha_rel_median": 1.6727094600337243e-08
   },
   {
    "system": "MOON",
@@ -57,7 +57,7 @@
    "closing": 300,
    "open": 0,
    "median": 2.8796043102865984e-11,
-   "max": 5.013612588900317e-9,
+   "max": 5.013612588900317e-09,
    "dC": 2.255973186038318e-13,
    "alpha_rel_median": 1.086399324333788e-10
   },
@@ -65,23 +65,23 @@
    "system": "MOON",
    "id": "halo-l3",
    "name": "Halo L3 (northern)",
-   "n": 300,
+   "n": 298,
    "closing": 290,
    "open": 0,
-   "median": 6.9795112346502e-11,
-   "max": 0.00001609761349406962,
-   "dC": 1.245115122117113e-11,
-   "alpha_rel_median": 5.953358977332792e-10
+   "median": 6.829710255976123e-11,
+   "max": 1.609761349406962e-05,
+   "dC": 1.007016692256002e-11,
+   "alpha_rel_median": 5.613231048906891e-10
   },
   {
    "system": "MOON",
    "id": "axial-l1",
    "name": "Axial L1",
-   "n": 1113,
+   "n": 1112,
    "closing": 1112,
-   "open": 1,
-   "median": 4.472111544970797e-11,
-   "max": 0.8851390502963123,
+   "open": 0,
+   "median": 4.4641421415486023e-11,
+   "max": 4.2965723199078097e-10,
    "dC": 7.283063041541027e-14,
    "alpha_rel_median": 6.235209371363015e-11
   },
@@ -117,7 +117,7 @@
    "closing": 2283,
    "open": 0,
    "median": 6.182892231399375e-11,
-   "max": 2.2040739595685137e-9,
+   "max": 2.2040739595685137e-09,
    "dC": 9.57012247226885e-13,
    "alpha_rel_median": 1.007518747125072e-10
   },
@@ -129,7 +129,7 @@
    "closing": 2218,
    "open": 0,
    "median": 1.6779333431043196e-10,
-   "max": 3.529623750241032e-8,
+   "max": 3.529623750241032e-08,
    "dC": 1.5933920849420247e-12,
    "alpha_rel_median": 1.2501960743463875e-10
   },
@@ -149,25 +149,25 @@
    "system": "MOON",
    "id": "dro",
    "name": "Distant retrograde (DRO)",
-   "n": 1177,
+   "n": 1175,
    "closing": 1159,
    "open": 0,
-   "median": 1.5145444741658206e-10,
-   "max": 0.00013516569557778837,
+   "median": 1.5134795543761475e-10,
+   "max": 4.358475034207096e-05,
    "dC": 1.9610979506978765e-12,
-   "alpha_rel_median": 1.2050350688382353e-10
+   "alpha_rel_median": 1.2048312237638973e-10
   },
   {
    "system": "MOON",
    "id": "dpo",
    "name": "Distant prograde (DPO)",
-   "n": 936,
+   "n": 933,
    "closing": 544,
    "open": 0,
-   "median": 3.40855302872031e-7,
+   "median": 3.3980693867086167e-07,
    "max": 0.0009437707827319654,
-   "dC": 1.4477308241112041e-13,
-   "alpha_rel_median": 2.8290909539438275e-8
+   "dC": 1.4432899320127035e-13,
+   "alpha_rel_median": 2.83730985346837e-08
   },
   {
    "system": "MOON",
@@ -177,9 +177,9 @@
    "closing": 834,
    "open": 0,
    "median": 1.1125962720518177e-10,
-   "max": 2.4592157695895733e-8,
+   "max": 2.4592157695895733e-08,
    "dC": 2.3092638912203256e-13,
-   "alpha_rel_median": 1.3776396451059311e-8
+   "alpha_rel_median": 1.3776396451059311e-08
   },
   {
    "system": "MOON",
@@ -191,7 +191,7 @@
    "median": 4.306591492809493e-10,
    "max": 0.0011953790399779867,
    "dC": 4.107825191113079e-13,
-   "alpha_rel_median": 1.3143973772162817e-9
+   "alpha_rel_median": 1.3143973772162817e-09
   },
   {
    "system": "GANYMEDE",
@@ -201,9 +201,9 @@
    "closing": 5000,
    "open": 0,
    "median": 4.952365610037741e-10,
-   "max": 1.3762046931428393e-8,
+   "max": 1.3762046931428393e-08,
    "dC": 3.6415315207705135e-14,
-   "alpha_rel_median": 1.1539973785170208e-7
+   "alpha_rel_median": 1.1539973785170208e-07
   },
   {
    "system": "GANYMEDE",
@@ -213,9 +213,9 @@
    "closing": 3769,
    "open": 0,
    "median": 3.400661668077801e-10,
-   "max": 9.276462222719382e-9,
+   "max": 9.276462222719382e-09,
    "dC": 5.46229728115577e-14,
-   "alpha_rel_median": 7.801871864917094e-8
+   "alpha_rel_median": 7.801871864917094e-08
   },
   {
    "system": "GANYMEDE",

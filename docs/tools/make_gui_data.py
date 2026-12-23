@@ -61,6 +61,32 @@ FAMILIES = [
     ("GANYMEDE", "Axial_family_L2_NW", "Axial", "axial-l2", "Axial L2", "Axial", 2),
 ]
 
+# Orbits of the .mat files that are left out, by their number along the family
+# (counted from 1 after the empty preallocated rows are dropped). Found by
+# propagating every orbit to half its period, where a symmetric periodic orbit
+# must cross its plane (y = vx = vz = 0) or axis (y = z = vx = 0) of symmetry,
+# and by looking for jumps in the initial state, C and T along each family.
+EXCLUDE = {
+    # the continuation stops converging near the end: the symmetry condition
+    # fails by more than 1e-6 from orbit 612 on (the few that pass sit among them)
+    ("MOON", "lyapunov-l1"): [(612, 623)],
+    # from orbit 592 the corrector jumped to a different family: large
+    # retrograde orbits around the Moon (C drops from 2.863 to 2.719)
+    ("MOON", "lyapunov-l2"): [(592, 1000)],
+    # 1969-1974 do not close (symmetry condition fails by 3.5e-6 to 0.13);
+    # 1975-1980 are a different family, circling both primaries at r ~ 2
+    ("MOON", "lyapunov-l3"): [(1969, 1980)],
+    # the last orbit does not close (symmetry condition fails by 0.47)
+    ("MOON", "axial-l1"): [(1113, 1113)],
+    # the last two do not close to 1e-6 (2.8e-5 and 1.0e-4)
+    ("MOON", "halo-l3"): [(299, 300)],
+    # from orbit 934 the corrector jumped to a different family (T ~ 20,
+    # orbits that circle the Earth too)
+    ("MOON", "dpo"): [(934, 936)],
+    # two stray orbits of other families; the DRO family resumes at 1156
+    ("MOON", "dro"): [(1154, 1155)],
+}
+
 HEADER = ["orbit", "x0", "y0", "z0", "vx0", "vy0", "vz0", "jacobi", "period",
           "stab1", "stab2", "stab3", "alpha", "beta"]
 
@@ -105,6 +131,11 @@ def main():
 
     for system, stem, pre, fid, name, group, L in FAMILIES:
         X0, C, T, stab, ab = read_family(os.path.join(args.mat_root, system, stem + ".mat"), pre)
+        keep = np.ones(len(C), bool)
+        for a, b in EXCLUDE.get((system, fid), []):
+            assert b <= len(C), (system, fid, a, b)
+            keep[a - 1:b] = False
+        X0, C, T, stab, ab = X0[keep], C[keep], T[keep], stab[keep], ab[keep]
         n = len(C)
 
         out = {
@@ -134,7 +165,7 @@ def main():
             "system": system, "id": fid, "name": name, "group": group, "L": L, "n": n,
             "C": [float(C.min()), float(C.max())], "T": [float(T.min()), float(T.max())],
         })
-        print(f"{system:9s} {fid:12s} {n:5d} orbits")
+        print(f"{system:9s} {fid:12s} {n:5d} orbits ({len(keep) - n} left out)")
 
     with open(os.path.join(args.docs, "data", "index.json"), "w") as f:
         json.dump(index, f, indent=1)

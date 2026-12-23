@@ -4,9 +4,9 @@ Code, data and browser explorer of my MSc thesis
 
 > Macrì, G. *Periodic Orbits in the Circular Restricted Three-Body Problem and Transfers from the Lunar Gateway to Lunar Repeating Ground Track Orbits.* MSc thesis in Mathematical Engineering, Università di Padova, academic year 2022–2023. Advisor: Prof. Stefano Casotto; co-advisor: Dr. Nicola Baresi (University of Surrey).
 
-The thesis computes 23 families of periodic orbits of the circular restricted three-body problem (CR3BP) by differential correction and continuation: the Lyapunov, halo, axial and vertical families of the collinear Lagrange points in the Earth–Moon and Jupiter–Ganymede systems, and the distant retrograde (DRO), distant prograde (DPO) and low prograde (LPO) orbits around the Moon, with their stability, their bifurcations and the invariant manifolds of the unstable ones. A second part designs transfers from the near-rectilinear halo orbit of the Lunar Gateway to lunar repeating ground track (RGT) orbits, in a CR3BP with the GRAIL lunar gravity field.
+The thesis computes families of periodic orbits of the circular restricted three-body problem (CR3BP) by differential correction and continuation: the Lyapunov, halo, axial and vertical families of the collinear Lagrange points in the Earth–Moon and Jupiter–Ganymede systems, and the distant retrograde (DRO), distant prograde (DPO) and low prograde (LPO) orbits around the Moon, with their stability, their bifurcations and the invariant manifolds of the unstable ones. A second part designs transfers from the near-rectilinear halo orbit of the Lunar Gateway to lunar repeating ground track (RGT) orbits, in a CR3BP with the GRAIL lunar gravity field.
 
-**[Open the orbit explorer](https://giuliomacri.github.io/CR3BP/)**: any of the 33,027 orbits of the 23 families in 3D, with the forbidden region of its Jacobi constant, its period, stability indices and place in the Broucke diagram, its stable and unstable manifolds and its initial conditions, all propagated in the browser.
+**[Open the orbit explorer](https://giuliomacri.github.io/CR3BP/)**: any of the 32,586 orbits of its 22 families in 3D, with the forbidden region of its Jacobi constant, its period, stability indices and place in the Broucke diagram, its stable and unstable manifolds and its initial conditions, all propagated in the browser.
 
 ## The thesis in brief
 
@@ -52,7 +52,7 @@ The monodromy matrix of each orbit gives its stability indices and Broucke's α 
 | `matlab/Plot_*_family.m`, `Plot_*_manifolds_new.m`, `Broucke_diagram.m`, `ZVC_plot.m`, `ZVS_plot.m`, ... | Figures of the families, their periods, stability, Broucke diagrams, manifolds and zero-velocity curves |
 | `matlab/DC_RGT*.m`, `Plot_RGT_*.m`, `load_LGM.m`, `load_sha.m`, `legendre_Pnm.m` | Repeating ground track orbits and Gateway–RGT transfers in the CR3BP with the GRAIL gravity field |
 | `matlab/load_config.m` | Mass parameter, radii and distance of the two systems |
-| `data/` | The 23 families as CSV tables (see `data/README.md`) |
+| `data/` | The 22 families as CSV tables (see `data/README.md`) |
 | `images/` | Figures of the thesis shown in this README |
 | `docs/` | The browser page, served by GitHub Pages |
 | `docs/tools/make_gui_data.py` | Builds `docs/data` and `data/` from the `.mat` files of the families |
@@ -100,25 +100,25 @@ python docs/tools/make_gui_data.py --mat-root matlab
 
 ## Verification
 
-Every stored orbit was propagated over one period with the page's code (`node docs/tools/verify_orbits.mjs`) and, independently, with SciPy's DOP853 at the same tolerance; the two give the same largest misses, to two significant digits, in every family. The miss is |X(T) − X₀| after one period, in non-dimensional units; α is recomputed as on the page and compared with the value stored by the thesis code.
+Every stored orbit was propagated over one period with the page's code (`node docs/tools/verify_orbits.mjs`) and, independently, with SciPy's DOP853 at the same tolerance; in every family the two give the same largest miss to within 15%, and they find the same 18 orbits that miss by more than 10⁻³. The miss is |X(T) − X₀| after one period, in non-dimensional units; α is recomputed as on the page and compared with the value stored by the thesis code.
 
 | Family | Orbits | Within 1e-6 | Median miss | Largest miss | Largest drift of C | Median rel. diff. of α |
 |---|---:|---:|---:|---:|---:|---:|
 | **Earth–Moon** | | | | | | |
-| Lyapunov L1 | 623 | 612 | 3.0e-10 | 1.6e0 | 3.1e-13 | 1.5e-9 |
-| Lyapunov L2 | 1,000 | 945 | 7.4e-11 | 3.0e-5 | 3.0e-12 | 1.7e-10 |
-| Lyapunov L3 | 1,980 | 1,965 | 1.2e-11 | 3.1e-2 | 1.8e-10 | 6.2e-11 |
+| Lyapunov L1 | 611 | 611 | 2.8e-10 | 4.1e-7 | 3.1e-13 | 1.2e-9 |
+| Lyapunov L2 | 591 | 536 | 2.7e-10 | 3.0e-5 | 3.0e-12 | 4.0e-10 |
+| Lyapunov L3 | 1,968 | 1,960 | 1.2e-11 | 5.6e-5 | 1.8e-11 | 6.2e-11 |
 | Halo L1 (northern) | 739 | 467 | 2.5e-7 | 8.7e-6 | 4.5e-13 | 1.7e-8 |
 | Halo L2 (northern) | 300 | 300 | 2.9e-11 | 5.0e-9 | 2.3e-13 | 1.1e-10 |
-| Halo L3 (northern) | 300 | 290 | 7.0e-11 | 1.6e-5 | 1.2e-11 | 6.0e-10 |
-| Axial L1 | 1,113 | 1,112 | 4.5e-11 | 8.9e-1 | 7.3e-14 | 6.2e-11 |
+| Halo L3 (northern) | 298 | 290 | 6.8e-11 | 1.6e-5 | 1.0e-11 | 5.6e-10 |
+| Axial L1 | 1,112 | 1,112 | 4.5e-11 | 4.3e-10 | 7.3e-14 | 6.2e-11 |
 | Axial L2 | 469 | 469 | 7.0e-11 | 5.6e-10 | 1.6e-14 | 8.3e-11 |
 | Axial L3 | 996 | 996 | 6.5e-11 | 7.6e-10 | 1.1e-12 | 7.4e-11 |
 | Vertical L1 | 2,283 | 2,283 | 6.2e-11 | 2.2e-9 | 9.6e-13 | 1.0e-10 |
 | Vertical L2 | 2,218 | 2,218 | 1.7e-10 | 3.5e-8 | 1.6e-12 | 1.3e-10 |
 | Vertical L3 | 2,117 | 2,117 | 4.5e-11 | 4.5e-10 | 6.4e-13 | 5.6e-11 |
-| Distant retrograde (DRO) | 1,177 | 1,159 | 1.5e-10 | 1.4e-4 | 2.0e-12 | 1.2e-10 |
-| Distant prograde (DPO) | 936 | 544 | 3.4e-7 | 9.4e-4 | 1.4e-13 | 2.8e-8 |
+| Distant retrograde (DRO) | 1,175 | 1,159 | 1.5e-10 | 4.4e-5 | 2.0e-12 | 1.2e-10 |
+| Distant prograde (DPO) | 933 | 544 | 3.4e-7 | 9.4e-4 | 1.4e-13 | 2.8e-8 |
 | Low prograde, western (LPO) | 834 | 834 | 1.1e-10 | 2.5e-8 | 2.3e-13 | 1.4e-8 |
 | Low prograde, eastern (LPO) | 4,349 | 3,668 | 4.3e-10 | 1.2e-3 | 4.1e-13 | 1.3e-9 |
 | **Jupiter–Ganymede** | | | | | | |
@@ -129,7 +129,9 @@ Every stored orbit was propagated over one period with the page's code (`node do
 | Axial L1 | 1,000 | 1,000 | 7.0e-11 | 5.4e-10 | 1.8e-15 | 6.6e-11 |
 | Axial L2 | 824 | 824 | 8.1e-11 | 5.7e-10 | 3.1e-15 | 7.0e-11 |
 
-Four orbits in five come back to within 10⁻⁹ (26,459 of 33,027). The larger misses belong to strongly unstable orbits (1,399 of the 1,427 orbits that miss by between 10⁻⁶ and 10⁻³ have a multiplier larger than 10), where the last digits of the stored state grow by that multiplier over one period. The 28 orbits that miss by more than 10⁻³ are the last ones of four families (Lyapunov L1 and L3, axial L1 and eastern LPO), where the continuation was no longer converging; the page says so when one of them is selected. The stored stability indices of the L1 halo family are complex in its region of complex instability; the CSV tables and the plots keep their real part, as the thesis figures do.
+Four orbits in five come back to within 10⁻⁹ (26,045 of 32,586). The larger misses belong to strongly unstable orbits (1,383 of the 1,411 orbits that miss by between 10⁻⁶ and 10⁻³ have a multiplier larger than 10), where the last digits of the stored state grow by that multiplier over one period. The 18 orbits that miss by more than 10⁻³ are the last ones of the eastern LPO family, whose largest multiplier is above 75; they still cross their plane of symmetry at half period to within 3 × 10⁻⁷, so they are periodic orbits whose miss comes from that growth. The stored stability indices of the L1 halo family are complex in its region of complex instability; the CSV tables and the plots keep their real part, as the thesis figures do.
+
+441 orbits of the thesis files are left out of the tables and the page. Every orbit was propagated to half its period, where a symmetric periodic orbit crosses its plane (y = ẋ = ż = 0) or axis (y = z = ẋ = 0) of symmetry, and each family was checked for jumps in the initial state, C and T. The last orbits of the Lyapunov L1 (from 612) and L3 (from 1969), halo L3 (299–300) and axial L1 (1113) families miss that condition by more than 10⁻⁶, up to 0.47: the continuation was no longer converging. Elsewhere the corrector had jumped to a different family: Lyapunov L2 from orbit 592 on (large retrograde orbits around the Moon), Lyapunov L3 from 1975, DPO from 934, and DRO orbits 1154 and 1155. The list, with the reasons, is in `docs/tools/make_gui_data.py`; orbit numbers in the CSV tables and on the page count the orbits that are kept.
 
 ## License
 

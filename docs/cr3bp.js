@@ -278,12 +278,13 @@ function solve6(M, b) {
 }
 const unit = (v) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
 
-// Eigenvector of the largest real multiplier lambda_u > 1, by inverse iteration with the exact shift.
+// Eigenvector of the real multiplier of largest modulus, |lambda_u| > 1, by inverse iteration with the
+// exact shift. lambda_u is negative when the stability index is below -1 (the orbit flips each period).
 export function unstableDirection(M, st) {
   if (st.complex) return null;
-  const s = Math.max(2 * st.nu[0].re, 2 * st.nu[1].re);
-  if (!(s > 2)) return null;
-  const lam = 0.5 * (s + Math.sqrt(s * s - 4));
+  const s = 2 * (Math.abs(st.nu[0].re) > Math.abs(st.nu[1].re) ? st.nu[0].re : st.nu[1].re);
+  if (!(Math.abs(s) > 2)) return null;
+  const lam = 0.5 * (s + Math.sign(s) * Math.sqrt(s * s - 4));
   const S = Float64Array.from(M);
   const shift = lam * (1 + 1e-10);
   for (let i = 0; i < 6; i++) S[7 * i] -= shift;
