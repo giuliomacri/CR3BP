@@ -6,7 +6,7 @@ Code, data and browser explorer of my MSc thesis
 
 The thesis computes families of periodic orbits of the circular restricted three-body problem (CR3BP) by differential correction and continuation: the Lyapunov, halo, axial and vertical families of the collinear Lagrange points in the Earth–Moon and Jupiter–Ganymede systems, and the distant retrograde (DRO), distant prograde (DPO) and low prograde (LPO) orbits around the Moon, with their stability, their bifurcations and the invariant manifolds of the unstable ones. A second part designs transfers from the near-rectilinear halo orbit of the Lunar Gateway to lunar repeating ground track (RGT) orbits, in a CR3BP with the GRAIL lunar gravity field.
 
-**[Open the orbit explorer](https://giuliomacri.github.io/CR3BP/)**: any of the 32,586 orbits of its 22 families in 3D, with the forbidden region of its Jacobi constant, its period, stability indices and place in the Broucke diagram, its stable and unstable manifolds and its initial conditions, all propagated in the browser.
+**[Open the orbit explorer](https://giuliomacri.github.io/CR3BP/)**: any of the 32,130 orbits it shows from the 22 families in 3D (the northern L1 halo family stops at orbit 283, the last that stays above the lunar surface; its table has all 739), with the forbidden region of its Jacobi constant, its period, stability indices and place in the Broucke diagram, its stable and unstable manifolds and its initial conditions, all propagated in the browser.
 
 ## The thesis in brief
 

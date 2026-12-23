@@ -6,9 +6,21 @@ import { View3D } from "./view3d.js";
 const PARULA = [[0.2431,0.1529,0.6745],[0.2510,0.1686,0.7216],[0.2588,0.1843,0.7608],[0.2667,0.2000,0.8078],[0.2706,0.2196,0.8471],[0.2745,0.2392,0.8784],[0.2784,0.2588,0.9020],[0.2824,0.2824,0.9255],[0.2824,0.3059,0.9451],[0.2824,0.3255,0.9608],[0.2784,0.3490,0.9725],[0.2745,0.3686,0.9843],[0.2667,0.3922,0.9922],[0.2549,0.4157,0.9961],[0.2392,0.4392,0.9961],[0.2196,0.4627,0.9922],[0.1922,0.4902,0.9882],[0.1843,0.5098,0.9765],[0.1804,0.5333,0.9647],[0.1765,0.5529,0.9490],[0.1647,0.5725,0.9333],[0.1529,0.5922,0.9216],[0.1451,0.6078,0.9098],[0.1373,0.6235,0.8941],[0.1255,0.6392,0.8706],[0.1098,0.6549,0.8431],[0.0863,0.6706,0.8157],[0.0549,0.6824,0.7843],[0.0235,0.6941,0.7529],[0.0078,0.7059,0.7255],[0.0196,0.7176,0.6941],[0.0588,0.7255,0.6627],[0.1020,0.7529,0.7098],[0.1529,0.7451,0.6039],[0.1922,0.7529,0.5647],[0.2353,0.7608,0.5255],[0.2784,0.7647,0.4863],[0.3333,0.7686,0.4431],[0.3961,0.7686,0.4000],[0.4627,0.7647,0.3608],[0.5294,0.7569,0.3216],[0.5882,0.7490,0.2902],[0.6431,0.7412,0.2588],[0.6941,0.7333,0.2275],[0.7451,0.7255,0.1961],[0.7922,0.7176,0.1686],[0.8353,0.7098,0.1451],[0.8157,0.7490,0.1529],[0.9098,0.7020,0.1490],[0.9451,0.7098,0.1569],[0.9725,0.7294,0.1608],[0.9922,0.7569,0.1569],[0.9961,0.7882,0.1490],[0.9882,0.8196,0.1373],[0.9765,0.8510,0.1255],[0.9647,0.8784,0.1137],[0.9569,0.9098,0.0980],[0.9569,0.9373,0.0863],[0.9608,0.9647,0.0784],[0.9725,0.9765,0.0784],[0.9765,0.9804,0.0824],[0.9765,0.9804,0.0824],[0.9765,0.9804,0.0824],[0.9765,0.9804,0.0824]];
 const parula = (t) => { const x = Math.max(0, Math.min(1, t)) * (PARULA.length - 1), i = Math.min(PARULA.length - 2, Math.floor(x)), f = x - i;
   return [0, 1, 2].map((k) => PARULA[i][k] * (1 - f) + PARULA[i + 1][k] * f); };
-// the families use the part of parula before its yellow end, which is too faint on white
-const PARULA_TOP = 0.6;
-const famColor = (t) => parula(PARULA_TOP * t);
+// the families use all of parula, each colour darkened in linear light until its luminance is at most
+// 0.30, so that the yellow end becomes an olive gold that stays visible on white
+const famColor = (t) => {
+  const lin = parula(t).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const L = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2], k = Math.min(1, 0.30 / L);
+  return lin.map((v) => (v * k <= 0.0031308 ? 12.92 * v * k : 1.055 * (v * k) ** (1 / 2.4) - 0.055));
+};
+
+// Families the page shows in part, or whose lines are spaced along one initial condition (the one the
+// continuation stepped): the northern L1 halo family stops at orbit 283, the last one that stays above
+// the lunar surface (9 km at perilune; orbit 284 passes 19 km below it). Its CSV table has all 739.
+const SHOW = {
+  "MOON/halo-l1": { last: 283, by: 2, lines: 48,
+    note: "Shown up to orbit 283, the last one that stays above the lunar surface; the CSV table has all 739 orbits of the family." },
+};
 const css = (c) => `rgb(${c.map((v) => Math.round(v * 255)).join(",")})`;
 
 const $ = (id) => document.getElementById(id);
@@ -39,6 +51,11 @@ const fmtNu = (n) => n.im ? `${fix(n.re, 4)} ± ${fix(Math.abs(n.im), 4)}i` : (M
 async function getFamily(sys, id) {
   const key = `${sys}/${id}`;
   if (!cache.has(key)) cache.set(key, fetch(`data/${sys.toLowerCase()}/${id}.json`).then((r) => r.json()).then((d) => {
+    const show = SHOW[key];
+    if (show && show.last < d.n) {
+      const m = show.last;
+      d.n = m; d.X0 = d.X0.slice(0, 6 * m); d.C = d.C.slice(0, m); d.T = d.T.slice(0, m); d.stab = d.stab.slice(0, 3 * m); d.ab = d.ab.slice(0, 2 * m);
+    }
     // stability indices from the stored alpha and beta (real parts): 2 nu solves s^2 + alpha s + beta - 2 = 0
     d.nu = [];
     for (let k = 0; k < d.n; k++) {
@@ -194,8 +211,17 @@ function drawPlots() {
 const view = new View3D($("view"), $("labels"));
 
 function familyGeometry() {
-  // about 36 orbits spread along the family, coloured by C
-  const n = FAM.n, m = Math.min(n, 36), idx = [...new Set(Array.from({ length: m }, (_, j) => Math.round(j * (n - 1) / Math.max(1, m - 1))))];
+  // about 36 orbits spread evenly along the family (or along one initial condition), coloured by C
+  const show = SHOW[`${state.sys}/${state.fam}`] || {}, n = FAM.n, m = Math.min(n, show.lines || 36);
+  let idx;
+  if (show.by !== undefined) {           // the orbit closest to each of m evenly spaced values of X0[by]
+    const v = Array.from({ length: n }, (_, k) => FAM.X0[6 * k + show.by]), lo = v[0], hi = v[n - 1];
+    idx = [...new Set(Array.from({ length: m }, (_, j) => {
+      const target = lo + (hi - lo) * j / (m - 1);
+      let best = 0; for (let k = 1; k < n; k++) if (Math.abs(v[k] - target) < Math.abs(v[best] - target)) best = k;
+      return best;
+    }))];
+  } else idx = [...new Set(Array.from({ length: m }, (_, j) => Math.round(j * (n - 1) / Math.max(1, m - 1))))];
   const [c0, c1] = [Math.min(...FAM.C), Math.max(...FAM.C)];
   const lines = [], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const k of idx) {
@@ -318,6 +344,8 @@ async function loadFamily(id, k) {
   view.setFamily(famGeo.lines); view.show("family", state.family);
   const s = $("slider"); s.max = FAM.n - 1;
   $("num").max = FAM.n; $("of").textContent = `of ${FAM.n.toLocaleString("en-US")}`;
+  const show = SHOW[`${state.sys}/${id}`];
+  $("fam-note").hidden = !show; $("fam-note").textContent = show ? show.note : "";
   $("c-lo").textContent = FAM.C[0].toFixed(4); $("c-hi").textContent = FAM.C[FAM.n - 1].toFixed(4);
   $("cb-lo").textContent = famGeo.c0.toFixed(3); $("cb-hi").textContent = famGeo.c1.toFixed(3);
   $("cb-g").style.background = `linear-gradient(to right, ${Array.from({ length: 13 }, (_, i) => css(famColor(i / 12))).join(",")})`;

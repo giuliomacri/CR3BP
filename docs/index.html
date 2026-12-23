@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CR3BP: Families of periodic orbits</title>
 <link rel="icon" href="data:,">
-<meta name="description" content="32,586 periodic orbits of the circular restricted three-body problem in the Earth–Moon and Jupiter–Ganymede systems: Lyapunov, halo, axial, vertical, DRO, DPO and LPO families, propagated in the browser. MSc thesis of Giulio Macrì, Università di Padova.">
+<meta name="description" content="32,130 periodic orbits of the circular restricted three-body problem in the Earth–Moon and Jupiter–Ganymede systems: Lyapunov, halo, axial, vertical, DRO, DPO and LPO families, propagated in the browser. MSc thesis of Giulio Macrì, Università di Padova.">
 <style>
   :root {
     --bg: #f5f5f7;
@@ -185,7 +185,7 @@
     <h1>Families of periodic orbits in the restricted three-body problem</h1>
     <p>The 22 families of my MSc thesis in the Earth–Moon and Jupiter–Ganymede systems: Lyapunov, halo, axial and vertical
       orbits around the collinear Lagrange points, and distant retrograde, distant prograde and low prograde orbits around the Moon.
-      Each of the 32,586 orbits is propagated in your browser from its initial conditions, with its monodromy matrix.</p>
+      Each of the 32,130 orbits shown here is propagated in your browser from its initial conditions, with its monodromy matrix.</p>
   </section>
 
   <div class="ctl" role="group" aria-label="Family and orbit">
@@ -198,6 +198,7 @@
       <span>Orbit</span><input id="num" type="number" min="1" step="1" aria-label="Orbit number"><span id="of">of –</span>
     </div>
     <div class="slider"><span id="c-lo">–</span><span class="math" aria-hidden="true">C</span><input type="range" id="slider" min="0" max="1" step="1" aria-label="Orbit along the family"><span id="c-hi">–</span></div>
+    <p class="status wide" id="fam-note" hidden></p>
   </div>
 
   <div class="stack" style="margin-top:24px">

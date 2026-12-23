@@ -77,6 +77,54 @@ function fatLine(points, color, widthPx) {
   return mesh;
 }
 
+// Many polylines of constant width on screen in one mesh, each with its own colour (sRGB),
+// translucent and hidden behind the primaries.
+const FAM_WIDTH = 1.7;
+function colorLines(lines, widthPx, opacity) {
+  let n = 0;
+  for (const l of lines) n += l.pts.length / 3 - 1;
+  const A = new Float32Array(n * 18), B = new Float32Array(n * 18), S = new Float32Array(n * 6), T = new Float32Array(n * 6), K = new Float32Array(n * 18);
+  const corner = [[0, -1], [0, 1], [1, 1], [0, -1], [1, 1], [1, -1]];
+  let v = 0;
+  for (const l of lines) {
+    const c = new THREE.Color().setRGB(...l.color, THREE.SRGBColorSpace), p = l.pts;
+    for (let i = 0; i < p.length / 3 - 1; i++) {
+      for (const [t, sd] of corner) {
+        A.set([p[3 * i], p[3 * i + 1], p[3 * i + 2]], 3 * v); B.set([p[3 * i + 3], p[3 * i + 4], p[3 * i + 5]], 3 * v);
+        K.set([c.r, c.g, c.b], 3 * v); S[v] = sd; T[v] = t; v++;
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(A, 3));
+  g.setAttribute("aEnd", new THREE.BufferAttribute(B, 3));
+  g.setAttribute("aSide", new THREE.BufferAttribute(S, 1));
+  g.setAttribute("aT", new THREE.BufferAttribute(T, 1));
+  g.setAttribute("aColor", new THREE.BufferAttribute(K, 3));
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uRes: { value: new THREE.Vector2(1, 1) }, uWidth: { value: widthPx }, uOpacity: { value: opacity } },
+    vertexShader: `
+      uniform vec2 uRes; uniform float uWidth;
+      attribute vec3 aEnd; attribute float aSide; attribute float aT; attribute vec3 aColor;
+      varying vec3 vColor;
+      void main() {
+        vColor = aColor;
+        vec4 s = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vec4 e = projectionMatrix * modelViewMatrix * vec4(aEnd, 1.0);
+        vec2 d = e.xy / e.w * uRes - s.xy / s.w * uRes;
+        vec2 nrm = length(d) > 0.0 ? normalize(vec2(-d.y, d.x)) : vec2(0.0, 1.0);
+        vec4 p = mix(s, e, aT);
+        p.xy += nrm * aSide * uWidth / uRes * p.w;
+        gl_Position = p;
+      }`,
+    fragmentShader: `uniform float uOpacity; varying vec3 vColor;
+      void main() { gl_FragColor = linearToOutputTexel(vec4(vColor, uOpacity)); }`,
+    side: THREE.DoubleSide, transparent: true, depthWrite: false,
+  });
+  const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false;
+  return mesh;
+}
+
 export class View3D {
   constructor(host, labelsHost) {
     this.host = host; this.labelsHost = labelsHost;
@@ -146,14 +194,11 @@ export class View3D {
     this.request();
   }
 
-  // family: array of {pts: Float32Array xyz, color: [r,g,b]}
+  // family: array of {pts: Float32Array xyz, color: [r,g,b]}, drawn as one mesh of lines FAM_WIDTH px wide
   setFamily(lines) {
     this.clear(this.groups.family);
-    for (const l of lines) {
-      const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(l.pts, 3));
-      const m = new THREE.Line(g, new THREE.LineBasicMaterial({ color: new THREE.Color().setRGB(...l.color, THREE.SRGBColorSpace), transparent: true, opacity: 0.7 }));
-      this.groups.family.add(m);
-    }
+    this.famMesh = lines.length ? colorLines(lines, FAM_WIDTH, 0.8) : null;
+    if (this.famMesh) this.groups.family.add(this.famMesh);
     this.request();
   }
 
@@ -254,7 +299,11 @@ export class View3D {
     }
     if (!this.dirty) return;
     this.dirty = false;
-    if (this.fat) { const v2 = new THREE.Vector2(); this.renderer.getDrawingBufferSize(v2); this.fat.material.uniforms.uRes.value.copy(v2); this.fat.material.uniforms.uWidth.value = 2.6 * this.renderer.getPixelRatio(); }
+    if (this.fat || this.famMesh) {
+      const v2 = new THREE.Vector2(), pr = this.renderer.getPixelRatio(); this.renderer.getDrawingBufferSize(v2);
+      if (this.fat) { this.fat.material.uniforms.uRes.value.copy(v2); this.fat.material.uniforms.uWidth.value = 2.6 * pr; }
+      if (this.famMesh) { this.famMesh.material.uniforms.uRes.value.copy(v2); this.famMesh.material.uniforms.uWidth.value = FAM_WIDTH * pr; }
+    }
     this.renderer.render(this.scene, this.camera);
     const w = this.host.clientWidth, h = this.host.clientHeight, v = new THREE.Vector3();
     for (const l of this.labels) {
