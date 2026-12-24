@@ -2,7 +2,7 @@
 
 Code, data and browser explorer of my MSc thesis
 
-> Macrì, G. *Periodic Orbits in the Circular Restricted Three-Body Problem and Transfers from the Lunar Gateway to Lunar Repeating Ground Track Orbits.* MSc thesis in Mathematical Engineering, Università di Padova, academic year 2022–2023. Advisor: Prof. Stefano Casotto; co-advisor: Dr. Nicola Baresi (University of Surrey).
+> Macrì, G. *Periodic Orbits in the Circular Restricted Three-Body Problem and Transfers from the Lunar Gateway to Lunar Repeating Ground Track Orbits.* MSc thesis in Mathematical Engineering, Università di Padova, academic year 2022–2023. Supervisor: Prof. Stefano Casotto; co-supervisor: Dr. Nicola Baresi (University of Surrey).
 
 The thesis computes families of periodic orbits of the circular restricted three-body problem (CR3BP) by differential correction and continuation: the Lyapunov, halo, axial and vertical families of the collinear Lagrange points in the Earth–Moon and Jupiter–Ganymede systems, and the distant retrograde (DRO), distant prograde (DPO) and low prograde (LPO) orbits around the Moon, with their stability, their bifurcations and the invariant manifolds of the unstable ones. A second part designs transfers from the near-rectilinear halo orbit of the Lunar Gateway to lunar repeating ground track (RGT) orbits, in a CR3BP with the GRAIL lunar gravity field.
 
